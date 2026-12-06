@@ -2,6 +2,20 @@
 
 저장 기준은 2026-12-07 한국 시간이다. 사용자는 메모장 대조 후 수정과 최신 서버 재실행을 확인하고, 팀장 저장소의 main 이외 A 전용 브랜치 업로드를 요청했다. `feature/developer-a`를 최신 origin/main에서 만들고 기존 A 전체 작업을 보존했다. 실제 원격 업로드 결과는 Git 상태와 원격 브랜치로 확인한다. [팀장 전달 안내](team-handoff.md)를 추가했다.
 
+## 오늘 종료 및 다음 재개 지점
+
+사용자는 오늘 작업을 종료하고 팀장에게 쓰기 권한을 받은 뒤 업로드를 이어가기로 했다. 지금 원격 업로드를 재시도하지 않는다.
+
+- 로컬 브랜치: `feature/developer-a`. A 전체 구현 커밋은 `c2ac999` (`feat: implement developer A learning and GitHub features`)이며 197개 파일을 포함한다. 종료 인계 문서는 별도 로컬 문서 커밋으로 보존한다.
+- 원격 저장소: `https://github.com/CodeLinkProject/code-itda.git`. 최신 확인 main은 `7a22c6b`이며 main 직접 push/merge는 하지 않았다.
+- `git push --set-upstream origin feature/developer-a`는 403 `Write access to repository not granted`로 실패했다. 원격 A 브랜치 업로드 완료로 처리하지 않는다.
+- Git이 실제 인증한 계정은 `apophis1217`이고 GitHub API의 해당 저장소 `permissions.push=false`를 확인했다. Git 사용자명 설정만의 추측이 아니다. 인증 토큰은 출력하거나 파일에 저장하지 않았다.
+- 팀장이 저장소 관리 설정에서 `apophis1217`에 Write 권한을 주고 필요한 초대를 사용자가 수락해야 한다. 사용자는 Settings 탭이 없으며 권한 부여는 팀장/관리자가 해야 한다.
+- 다음에는 권한 부여/수락 여부 확인 → 원격 최신 상태와 로컬 변경 확인 → `git push --set-upstream origin feature/developer-a` → 원격 브랜치 커밋 일치 확인 순서로 진행한다. 현재 로컬 upstream이 origin/main으로 남아 있으므로 일반 `git push` 대신 위 브랜치를 명시한 명령을 사용한다. push 성공 시 upstream이 A 원격 브랜치로 바뀐다.
+- GitHub Secret/DB 비밀번호 저장 방식을 바꾸지 말라는 사용자 결정을 유지한다. Windows 암호화 자동 저장은 제안했지만 사용자가 선택하지 않았다. 서버 재실행 시 로컬 숨김 입력을 사용하며 Secret을 채팅으로 받지 않는다.
+- 최신 실제 서버 재시작과 Swagger·GitHub 준비 상태는 이미 확인했고 사용자가 최종 화면을 확인했다. 종료 시점 포트 조회에서는 5173 프런트가 실행 중이고 8080 백엔드는 리스너가 없었다. 다음 실행 때 PID/포트를 다시 확인하며 오늘 값을 가정하지 않는다.
+- 소스·SQL·테스트·명세·실행 도우미는 로컬 Git에 보존돼 있다. logs/artifacts/실제 비밀번호·Secret/DB 복구 덤프는 Git에서 제외한다. 다음에 기존 코드를 재생성하거나 B 통합을 임의로 시작하지 않는다.
+
 ## 요구사항 후속 수정 완료
 
 검토한 OpenAPI를 실행 jar에 포함하고 `/v3/api-docs`·`/swagger-ui/index.html`로 제공한다. springdoc 3.2.1을 사용하며 OpenAPI 3.0 모드로 nullable를 보존한다. 실제 컨트롤러 34개 동작과 문서의 경로/메서드가 정확히 일치한다. 로컬 자산만 사용하고 외부 검증기로 전송하지 않으며 토큰 영구 저장을 끈다. 운영 프로필에서는 문서가 기본 비활성화된다. `API_DOCS_ENABLED`로 제어한다.
