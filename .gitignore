@@ -6,6 +6,9 @@ dist-ssr/
 build/
 out/
 coverage/
+playwright-report/
+test-results/
+artifacts/
 *.tsbuildinfo
 !frontend/package-lock.json
 !backend/gradlew

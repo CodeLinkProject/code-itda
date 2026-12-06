@@ -1,0 +1,35 @@
+[CmdletBinding()]
+param([switch]$SkipChecks)
+$ErrorActionPreference='Stop'
+$projectRoot=[System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+Push-Location (Join-Path $projectRoot 'backend')
+try {
+    if(-not $SkipChecks){ & .\gradlew.bat test; if($LASTEXITCODE -ne 0){throw 'Backend tests failed.'} }
+    & .\gradlew.bat bootJar
+    if($LASTEXITCODE -ne 0){throw 'Backend packaging failed.'}
+} finally { Pop-Location }
+Push-Location (Join-Path $projectRoot 'frontend')
+try {
+    if(-not $SkipChecks){ & npm.cmd run lint; if($LASTEXITCODE -ne 0){throw 'Frontend lint failed.'} }
+    & npm.cmd run build
+    if($LASTEXITCODE -ne 0){throw 'Frontend build failed.'}
+} finally { Pop-Location }
+$releaseId=(Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)
+$releaseDirectory=Join-Path $projectRoot ('artifacts/release-'+$releaseId)
+if(Test-Path -LiteralPath $releaseDirectory){throw 'Release destination must be new.'}
+New-Item -ItemType Directory -Path $releaseDirectory | Out-Null
+$frontendTarget=Join-Path $releaseDirectory 'frontend'
+New-Item -ItemType Directory -Path $frontendTarget | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $projectRoot 'frontend/dist') | Copy-Item -Destination $frontendTarget -Recurse
+$jar=Get-ChildItem -LiteralPath (Join-Path $projectRoot 'backend/build/libs') -Filter '*.jar' | Where-Object Name -NotLike '*-plain.jar'
+if(@($jar).Count -ne 1){throw 'Expected exactly one executable backend jar.'}
+Copy-Item -LiteralPath $jar.FullName -Destination (Join-Path $releaseDirectory 'backend.jar')
+foreach($directory in @('database','docs','deployment')){Copy-Item -LiteralPath (Join-Path $projectRoot $directory) -Destination $releaseDirectory -Recurse}
+Copy-Item -LiteralPath (Join-Path $projectRoot 'README.md') -Destination $releaseDirectory
+$rootPath=[System.IO.Path]::GetFullPath($releaseDirectory)+[System.IO.Path]::DirectorySeparatorChar
+$manifest=Get-ChildItem -LiteralPath $releaseDirectory -Recurse -File | ForEach-Object {
+    (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+$_.FullName.Substring($rootPath.Length).Replace('\','/')
+}
+$manifest | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $releaseDirectory 'SHA256SUMS.txt')
+Compress-Archive -Path (Join-Path $releaseDirectory '*') -DestinationPath ($releaseDirectory+'.zip')
+Write-Output ('release_package='+$releaseDirectory+'.zip')

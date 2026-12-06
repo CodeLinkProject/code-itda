@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "코드잇다 — 개념과 코드를 잇다",
+  "short_name": "코드잇다",
+  "description": "CS 개념을 학습하고 내 코드와 연결하는 학습 공간",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7faf8",
+  "theme_color": "#14866d",
+  "icons": [
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,42 @@
+# Include from nginx's http context. Replace the example domain, certificate and root paths.
+# Log URI without query strings: OAuth callback parameters must not be recorded.
+log_format codeitda '$remote_addr $request_method $uri $status';
+map $uri $codeitda_cache_control {
+    default "no-cache";
+    ~^/api/ "no-store";
+    ~^/assets/ "public, max-age=31536000, immutable";
+}
+
+server {
+    listen 80;
+    server_name codeitda.example.invalid;
+    return 308 https://$host$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name codeitda.example.invalid;
+    ssl_certificate /etc/letsencrypt/live/codeitda.example.invalid/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/codeitda.example.invalid/privkey.pem;
+    root /opt/codeitda/current/frontend;
+    index index.html;
+    access_log /var/log/nginx/codeitda.access.log codeitda;
+    client_max_body_size 256k;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Cache-Control $codeitda_cache_control always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" always;
+
+    location ^~ /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 45s;
+        proxy_connect_timeout 5s;
+    }
+    location = /sw.js { try_files $uri =404; }
+    location = /manifest.webmanifest { try_files $uri =404; }
+    location /assets/ { try_files $uri =404; }
+    location / { try_files $uri $uri/ /index.html; }
+}

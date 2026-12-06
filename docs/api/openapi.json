@@ -1,0 +1,3598 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CodeItda 개발자 A 구현 API",
+    "version": "2026-12-06",
+    "description": "현재 구현의 기본 API·A MyCode 실험·GitHub OAuth 명세. B 도메인 API는 정의하지 않는다. OAuth는 Client 설정과 006 스키마 적용이 필요하며 최종 공통 인터페이스는 팀 검토 대상이다."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080/api/v1",
+      "description": "로컬 백엔드"
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/v1",
+      "description": "로컬 Vite 프록시"
+    }
+  ],
+  "tags": [
+    {
+      "name": "auth"
+    },
+    {
+      "name": "member"
+    },
+    {
+      "name": "subject"
+    },
+    {
+      "name": "concept"
+    },
+    {
+      "name": "statistics"
+    },
+    {
+      "name": "health"
+    },
+    {
+      "name": "experiment-a",
+      "description": "공통 계약 확정 전 개발자 A의 독립 MyCode 실험"
+    },
+    {
+      "name": "github-oauth",
+      "description": "개발자 A 로컬 OAuth 로그인·가입·연결. 최종 공통 계약은 팀 검토 대상."
+    },
+    {
+      "name": "github-repositories",
+      "description": "연결 계정 소유 공개 저장소 조회·선택 저장·저장 목록 분석"
+    },
+    {
+      "name": "account-mail",
+      "description": "Email verification and password recovery"
+    },
+    {
+      "name": "settings"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "health",
+        "summary": "서버 HTTP 연결 확인",
+        "description": "DB 쿼리는 실행하지 않는다. 성공 응답은 공통 data 래퍼의 예외이다.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "HTTP 정상",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "UP"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "signup",
+        "summary": "자체 회원가입",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Signup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "회원 생성",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Member"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST: 입력 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST: 필수 브라우저 헤더 누락",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_EXISTS: 이메일 중복",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "login",
+        "summary": "자체 로그인",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Token"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly; SameSite=Strict; Path=/api/v1/auth. HTTPS 운영에서는 Secure.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST: 필수 브라우저 헤더 누락",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "LOGIN_RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "다시 시도할 때까지의 초",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "이메일은 앞뒤 공백 제거·소문자화한다(요청 이메일 형식 검증 통과 필요). 동일 IP·이메일 5회 실패/15분, IP 전체 50회 실패/15분. 성공 시 기존 브라우저 Refresh 세션을 폐기하고 새 세션을 생성한다."
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "refresh",
+        "summary": "Refresh 쿠키로 토큰 갱신",
+        "security": [
+          {
+            "refreshCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Token"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly; SameSite=Strict; Path=/api/v1/auth. HTTPS 운영에서는 Secure.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_REFRESH_TOKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly; SameSite=Strict; Path=/api/v1/auth. HTTPS 운영에서는 Secure.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST: 필수 브라우저 헤더 누락",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "7일의 원래 세션 만료는 연장하지 않는다. 소비된 토큰 재사용은 세션을 폐기한다."
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "logout",
+        "summary": "현재 브라우저 세션 로그아웃",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "본문 없음. Refresh 쿠키 삭제.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly; SameSite=Strict; Path=/api/v1/auth. HTTPS 운영에서는 Secure.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST: 필수 브라우저 헤더 누락",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Refresh 쿠키가 없거나 이미 폐기돼도 204. 같은 세션의 Access 토큰도 사용할 수 없게 한다."
+      }
+    },
+    "/members/me": {
+      "get": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "getMe",
+        "summary": "내 회원정보 조회",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Member"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "updateNickname",
+        "summary": "내 닉네임 변경",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Member"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Profile"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/me/password": {
+      "put": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "changePassword",
+        "summary": "현재 비밀번호를 확인하고 비밀번호 변경",
+        "description": "성공하면 현재 기기를 포함한 본인의 모든 세션을 종료한다. 비밀번호 변경과 세션 폐기는 함께 커밋한다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Password"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "본문 없음. 새 비밀번호로 재로그인 필요.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly; SameSite=Strict; Path=/api/v1/auth. HTTPS 운영에서는 Secure.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INCORRECT_CURRENT_PASSWORD / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/subjects": {
+      "get": {
+        "tags": [
+          "subject"
+        ],
+        "operationId": "listSubjects",
+        "summary": "과목 목록",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Subject"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/subjects/{subjectId}/concept-map": {
+      "get": {
+        "tags": [
+          "concept"
+        ],
+        "operationId": "conceptMap",
+        "summary": "과목별 개념맵과 본인 완료 상태",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ConceptMap"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST: 경로 ID 타입 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SUBJECT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/concepts/{conceptId}": {
+      "get": {
+        "tags": [
+          "concept"
+        ],
+        "operationId": "conceptDetail",
+        "summary": "개념 설명·예시·완료 시각 조회",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ConceptDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST: 경로 ID 타입 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONCEPT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "conceptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/concepts/{conceptId}/completion": {
+      "put": {
+        "tags": [
+          "concept"
+        ],
+        "operationId": "completeConcept",
+        "summary": "개념 최초 학습 완료",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Completion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONCEPT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "요청 본문 없음. 같은 회원·개념을 반복 완료해도 최초 completedAt을 보존한다.",
+        "parameters": [
+          {
+            "name": "conceptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/statistics/subjects/{subjectId}": {
+      "get": {
+        "tags": [
+          "statistics"
+        ],
+        "operationId": "conceptStatistics",
+        "summary": "개념 학습 통계",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Statistics"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_STATISTICS_RANGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: 유효한 로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SUBJECT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "누적 진행률은 기간과 무관하다. 활동은 과목별 최초 완료 기록을 한국 날짜로 집계한다. 날짜 양끝 포함, 최대 366일. 날짜가 없는 날도 0으로 반환한다. 문제풀이·복습 통계는 포함하지 않는다.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "기본값: 종료일 364일 전"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "기본값: 한국의 오늘. 미래 종료일 불가"
+          }
+        ]
+      }
+    },
+    "/experiments/github-a/analyze": {
+      "post": {
+        "tags": [
+          "experiment-a"
+        ],
+        "operationId": "analyzePublicCodeExperimentA",
+        "summary": "공개 저장소의 개념 관련 코드 단서 탐색",
+        "x-experimental": true,
+        "description": "A 독립 실험. 외부 GitHub GET만 사용. 기본 브랜치의 커밋을 고정해 저장소별 최대 12개 UTF-8 소스 파일(각 32KiB)을 수집하고 최대 5개 근거를 반환한다. 각 저장소 오류는 200 응답의 errorCode/errorMessage로 구분한다. partial 결과의 빈 matches는 저장소 전체의 관련 코드 부재를 의미하지 않는다. GitHub OAuth·LLM·DB 저장은 포함하지 않는다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyCodeAnalysis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장소별 성공·부분 수집·오류 결과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MyCodeResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_REPOSITORY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONCEPT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MYCODE_BUSY: 동시 분석 슬롯 초과",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/github/status": {
+      "get": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "githubOAuthAvailability",
+        "summary": "GitHub 로그인 준비 상태",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Client ID·Secret이 모두 설정돼 있으면 enabled=true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubAvailability"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/github/start": {
+      "post": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "startGitHubLogin",
+        "summary": "GitHub 로그인 시작",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            }
+          }
+        ],
+        "description": "PKCE S256·state·브라우저 바인딩 쿠키로 요청을 시작한다. 기존 유효한 Refresh 세션이 있으면 성공 시 교체할 세션으로 기록한다.",
+        "responses": {
+          "200": {
+            "description": "승인 URL 및 브라우저 확인 쿠키",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubAuthorization"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly 쿠키. 경로와 SameSite는 OAuth 흐름에 따라 구분한다. 여러 Set-Cookie 헤더가 반환될 수 있다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "GITHUB_OAUTH_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "GITHUB_OAUTH_NOT_CONFIGURED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/github/callback": {
+      "get": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "githubOAuthCallback",
+        "summary": "GitHub 인증 callback",
+        "security": [],
+        "description": "state와 Lax 확인 쿠키를 일회성 검증한 후 code를 교환한다. 기존 연결 로그인·현재 회원 연결·신규 가입 안내로 이동한다. OAuth 토큰·서비스 토큰·이메일은 이동 URL에 포함하지 않는다.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "codeitda_github_flow",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "시작 요청에서 설정한 HttpOnly Lax 확인 쿠키"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "고정된 frontend-origin의 결과·추가 가입 화면. 오류도 식별 코드로 이동한다.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "Set-Cookie": {
+                "description": "HttpOnly 쿠키. 경로와 SameSite는 OAuth 흐름에 따라 구분한다. 여러 Set-Cookie 헤더가 반환될 수 있다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/github/registration": {
+      "get": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "pendingGitHubSignup",
+        "summary": "GitHub 신규 가입 확인 정보",
+        "security": [
+          {
+            "githubEnrollment": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "서버에서 확인한 이메일·GitHub 사용자명",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubRegistration"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "GITHUB_OAUTH_STATE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "completeGitHubSignup",
+        "summary": "GitHub 신규 가입 완료",
+        "security": [
+          {
+            "githubEnrollment": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubSignup"
+              }
+            }
+          }
+        },
+        "description": "이메일·GitHub ID는 클라이언트 입력을 사용하지 않는다. 회원·연결·세션을 하나의 트랜잭션에서 생성하며 티켓은 일회용이다.",
+        "responses": {
+          "201": {
+            "description": "자체 로그인도 가능한 서비스 계정·세션 생성",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Token"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly 쿠키. 경로와 SameSite는 OAuth 흐름에 따라 구분한다. 여러 Set-Cookie 헤더가 반환될 수 있다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / GITHUB_OAUTH_STATE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_EXISTS / GITHUB_ALREADY_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/members/me/github": {
+      "get": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "getGitHubConnection",
+        "summary": "내 GitHub 연결 상태",
+        "responses": {
+          "200": {
+            "description": "미연결이면 연결 상세 필드 null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubConnection"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "unlinkGitHub",
+        "summary": "서비스 비밀번호 확인 후 GitHub 연결 해제",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubUnlink"
+              }
+            }
+          }
+        },
+        "description": "연결을 삭제하고 현재 기기를 포함한 모든 본인 세션을 폐기한다. GitHub의 OAuth App 승인 자체를 원격 삭제하는 동작은 아니다.",
+        "responses": {
+          "204": {
+            "description": "본문 없음, Refresh 쿠키 삭제",
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly 쿠키. 경로와 SameSite는 OAuth 흐름에 따라 구분한다. 여러 Set-Cookie 헤더가 반환될 수 있다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INCORRECT_CURRENT_PASSWORD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/members/me/github/authorization": {
+      "post": {
+        "tags": [
+          "github-oauth"
+        ],
+        "operationId": "startGitHubLink",
+        "summary": "로그인한 본인 계정에 GitHub 연결 시작",
+        "description": "회원 ID·시작 세션 ID를 서버 state에 바인딩한다. callback 시에도 원래 세션의 유효성을 확인한다. 이메일 일치에 따른 자동 병합은 하지 않는다.",
+        "responses": {
+          "200": {
+            "description": "승인 URL 및 브라우저 확인 쿠키",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubAuthorization"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly 쿠키. 경로와 SameSite는 OAuth 흐름에 따라 구분한다. 여러 Set-Cookie 헤더가 반환될 수 있다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "GITHUB_OAUTH_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "GITHUB_OAUTH_NOT_CONFIGURED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/me/github/repositories": {
+      "get": {
+        "tags": [
+          "github-repositories"
+        ],
+        "operationId": "listOwnedGitHubRepositories",
+        "summary": "연결 계정의 공개 저장소 목록",
+        "description": "고유 GitHub 사용자 ID로 최신 사용자명을 확인하고 소유한 공개 저장소만 페이지당 30개 반환한다. 최대 100페이지 이후 결과는 limited로 표시한다. GitHub 연결이 필요하다.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubRepositoryPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_REPOSITORY_PAGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GITHUB_NOT_CONNECTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "description": "GITHUB_ACCOUNT_UNAVAILABLE / GitHub 조회 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/me/github/repository-selections": {
+      "get": {
+        "tags": [
+          "github-repositories"
+        ],
+        "operationId": "getSavedGitHubRepositories",
+        "summary": "본인의 저장한 저장소 목록",
+        "description": "외부 GitHub 호출 없음. 미연결이면 connected=false와 빈 repositories를 반환한다.",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubSavedRepositories"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "github-repositories"
+        ],
+        "operationId": "saveGitHubRepositories",
+        "summary": "본인의 저장소 선택 교체",
+        "description": "빈 배열로 선택을 비울 수 있다. 현재 소유자·공개 여부를 검증하고 연결 ID를 재확인한 뒤 원자적으로 최대 2개를 저장한다. 검증 실패 시 기존 목록을 유지하며 기존 동일 저장소의 selectedAt을 보존한다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubRepositorySelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GitHubSavedRepositories"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_REPOSITORY / INVALID_REPOSITORY_SELECTION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GITHUB_NOT_CONNECTED / GITHUB_CONNECTION_CHANGED / GITHUB_SELECTION_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "description": "GitHub 조회 실패·이동·한도 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/experiments/github-a/analyze-saved": {
+      "post": {
+        "tags": [
+          "github-repositories"
+        ],
+        "operationId": "analyzeSavedGitHubRepositories",
+        "summary": "저장된 선택으로 MyCode A 실험",
+        "description": "회원 ID·저장소 목록은 JWT와 서버 저장값에서만 가져온다. 저장소 고유 ID·소유자·공개 여부를 재검증한다. 사전 검증 실패 시 전체 분석을 시작하지 않으며, 코드 수집 중 오류는 기존 MyCode 저장소별 응답을 따른다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyCodeSavedAnalysis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MyCodeResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / REPOSITORIES_NOT_SELECTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONCEPT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GITHUB_NOT_CONNECTED / GITHUB_CONNECTION_CHANGED / GITHUB_SELECTION_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MYCODE_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "description": "GitHub 조회 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/mail/status": {
+      "get": {
+        "tags": [
+          "account-mail"
+        ],
+        "operationId": "getMailAvailability",
+        "summary": "Mail delivery availability",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MailAvailability"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_MAIL_TOKEN / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": []
+      }
+    },
+    "/members/me/email-verification": {
+      "get": {
+        "tags": [
+          "account-mail"
+        ],
+        "operationId": "getEmailVerification",
+        "summary": "Current email ownership verification",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/EmailVerificationStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_MAIL_TOKEN / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/members/me/email-verification/request": {
+      "post": {
+        "tags": [
+          "account-mail"
+        ],
+        "operationId": "requestEmailVerification",
+        "summary": "Send verification link for current member",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_MAIL_TOKEN / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MAIL_RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "MAIL_UNAVAILABLE / MAIL_DELIVERY_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email-verification/confirm": {
+      "post": {
+        "tags": [
+          "account-mail"
+        ],
+        "operationId": "confirmEmailVerification",
+        "summary": "Consume verification link (30 minutes)",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_MAIL_TOKEN / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailTokenConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password-reset/request": {
+      "post": {
+        "tags": [
+          "account-mail"
+        ],
+        "operationId": "requestPasswordReset",
+        "summary": "Same response for existing and unknown accounts",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MailRequestAccepted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_MAIL_TOKEN / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MAIL_RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "MAIL_UNAVAILABLE / MAIL_DELIVERY_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password-reset/confirm": {
+      "post": {
+        "tags": [
+          "account-mail"
+        ],
+        "operationId": "confirmPasswordReset",
+        "summary": "Consume reset link (15 minutes) and revoke all own sessions",
+        "responses": {
+          "204": {
+            "description": "Success",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Delete refresh cookie; all sessions for target member revoked",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_MAIL_TOKEN / PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_BROWSER_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CodeItda-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "인증 POST 요청에 필수"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/me/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "operationId": "getLearningSettings",
+        "summary": "Read current member display defaults without creating a row",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LearningSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "operationId": "saveLearningSettings",
+        "summary": "Replace current member display defaults",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LearningSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST / INVALID_SETTINGS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "refreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "codeitda_refresh",
+        "description": "HttpOnly Refresh 쿠키. 브라우저는 로그인 응답에서 자동 저장한다."
+      },
+      "githubEnrollment": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "codeitda_github_enroll",
+        "description": "5분 일회용 가입 티켓. 이메일·GitHub ID의 서버 확인 정보를 참조한다."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "오류 식별 코드"
+          },
+          "message": {
+            "type": "string",
+            "description": "오류 안내"
+          }
+        }
+      },
+      "Member": {
+        "type": "object",
+        "required": [
+          "memberId",
+          "email",
+          "nickname",
+          "createdAt"
+        ],
+        "properties": {
+          "memberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Signup": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "nickname"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 10,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true,
+            "description": "ASCII 출력 문자, 공백만 입력 불가"
+          },
+          "nickname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "공백만 입력 불가; 앞뒤 공백 제거; 중복 허용"
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true
+          }
+        }
+      },
+      "Token": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresIn": {
+            "type": "integer",
+            "example": 900,
+            "description": "초"
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "required": [
+          "nickname"
+        ],
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "공백만 입력 불가; 앞뒤 공백 제거"
+          }
+        }
+      },
+      "Password": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 10,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true,
+            "description": "공백만 입력 불가; 현재 비밀번호와 달라야 함"
+          }
+        }
+      },
+      "Subject": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "subjectCode",
+          "name"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "subjectCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Tile": {
+        "type": "object",
+        "required": [
+          "conceptId",
+          "conceptCode",
+          "title",
+          "summary",
+          "completed"
+        ],
+        "properties": {
+          "conceptId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "conceptCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ConceptUnit": {
+        "type": "object",
+        "required": [
+          "unitId",
+          "unitCode",
+          "name",
+          "concepts"
+        ],
+        "properties": {
+          "unitId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unitCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tile"
+            }
+          }
+        }
+      },
+      "ConceptArea": {
+        "type": "object",
+        "required": [
+          "areaId",
+          "areaCode",
+          "name",
+          "units"
+        ],
+        "properties": {
+          "areaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "areaCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConceptUnit"
+            }
+          }
+        }
+      },
+      "ConceptMap": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "subjectCode",
+          "name",
+          "totalConcepts",
+          "completedConcepts",
+          "areas"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "subjectCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "totalConcepts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completedConcepts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConceptArea"
+            }
+          }
+        }
+      },
+      "ConceptDetail": {
+        "type": "object",
+        "required": [
+          "conceptId",
+          "conceptCode",
+          "title",
+          "summary",
+          "content",
+          "example",
+          "dialectNote",
+          "subjectId",
+          "subjectName",
+          "areaName",
+          "unitName",
+          "completed",
+          "completedAt"
+        ],
+        "properties": {
+          "conceptId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "conceptCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string",
+            "description": "화면 표시용 SQL·텍스트이며 실행하지 않는다."
+          },
+          "dialectNote": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "areaName": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "Completion": {
+        "type": "object",
+        "required": [
+          "conceptId",
+          "completed",
+          "completedAt"
+        ],
+        "properties": {
+          "conceptId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Progress": {
+        "type": "object",
+        "required": [
+          "totalConcepts",
+          "completedConcepts",
+          "remainingConcepts",
+          "percentage"
+        ],
+        "properties": {
+          "totalConcepts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completedConcepts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remainingConcepts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "정수 반올림, 전체 0개면 0"
+          }
+        }
+      },
+      "StatisticsUnit": {
+        "type": "object",
+        "required": [
+          "unitId",
+          "name",
+          "progress"
+        ],
+        "properties": {
+          "unitId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        }
+      },
+      "StatisticsArea": {
+        "type": "object",
+        "required": [
+          "areaId",
+          "name",
+          "progress",
+          "units"
+        ],
+        "properties": {
+          "areaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsUnit"
+            }
+          }
+        }
+      },
+      "Day": {
+        "type": "object",
+        "required": [
+          "date",
+          "completedConcepts"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "completedConcepts": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Statistics": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "subjectName",
+          "timeZone",
+          "from",
+          "to",
+          "progress",
+          "areas",
+          "periodCompletedConcepts",
+          "activeDays",
+          "inactiveDays",
+          "days"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string",
+            "enum": [
+              "Asia/Seoul"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsArea"
+            }
+          },
+          "periodCompletedConcepts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activeDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inactiveDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          }
+        }
+      },
+      "MyCodeRepositoryInput": {
+        "type": "object",
+        "required": [
+          "owner",
+          "name"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 39,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "단독 . 또는 .. 불가"
+          }
+        }
+      },
+      "MyCodeAnalysis": {
+        "type": "object",
+        "required": [
+          "conceptCode",
+          "repositories"
+        ],
+        "properties": {
+          "conceptCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "repositories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/MyCodeRepositoryInput"
+            },
+            "description": "owner/name 대소문자를 무시한 중복 불가"
+          },
+          "refresh": {
+            "type": "boolean",
+            "nullable": true,
+            "default": false,
+            "description": "true이면 최근 수집 결과를 사용하지 않고 새로 수집"
+          }
+        }
+      },
+      "MyCodeEvidence": {
+        "type": "object",
+        "required": [
+          "path",
+          "startLine",
+          "endLine",
+          "evidenceLine",
+          "snippet",
+          "explanation",
+          "indirect",
+          "signalCount"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "startLine": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "endLine": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "evidenceLine": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "indirect": {
+            "type": "boolean"
+          },
+          "signalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MyCodeFinding": {
+        "type": "object",
+        "required": [
+          "code",
+          "url"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/MyCodeEvidence"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "분석 커밋에 고정한 GitHub 원문 링크"
+          }
+        }
+      },
+      "MyCodeReport": {
+        "type": "object",
+        "required": [
+          "repository",
+          "commitSha",
+          "analyzedAt",
+          "scannedFiles",
+          "eligibleFiles",
+          "partial",
+          "cached",
+          "warning",
+          "errorCode",
+          "errorMessage",
+          "matches"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "commitSha": {
+            "type": "string",
+            "nullable": true
+          },
+          "analyzedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "scannedFiles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eligibleFiles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "warning": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyCodeFinding"
+            }
+          }
+        }
+      },
+      "MyCodeResult": {
+        "type": "object",
+        "required": [
+          "conceptCode",
+          "conceptTitle",
+          "method",
+          "elapsedMillis",
+          "repositories"
+        ],
+        "properties": {
+          "conceptCode": {
+            "type": "string"
+          },
+          "conceptTitle": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "KEYWORD_EVIDENCE"
+            ]
+          },
+          "elapsedMillis": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyCodeReport"
+            }
+          }
+        }
+      },
+      "GitHubAvailability": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GitHubAuthorization": {
+        "type": "object",
+        "required": [
+          "authorizationUrl"
+        ],
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "GitHubConnection": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "connected",
+          "githubUserId",
+          "login",
+          "profileUrl",
+          "linkedAt"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "githubUserId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "login": {
+            "type": "string",
+            "nullable": true
+          },
+          "profileUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "GitHubRegistration": {
+        "type": "object",
+        "required": [
+          "email",
+          "githubLogin",
+          "expiresAt"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "githubLogin": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GitHubSignup": {
+        "type": "object",
+        "required": [
+          "password",
+          "nickname"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 10,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true
+          },
+          "nickname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          }
+        }
+      },
+      "GitHubUnlink": {
+        "type": "object",
+        "required": [
+          "currentPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true
+          }
+        }
+      },
+      "GitHubOwnedRepository": {
+        "type": "object",
+        "required": [
+          "repositoryId",
+          "owner",
+          "name",
+          "fullName",
+          "url",
+          "description",
+          "language",
+          "archived",
+          "fork"
+        ],
+        "properties": {
+          "repositoryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "fork": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GitHubRepositoryPage": {
+        "type": "object",
+        "required": [
+          "login",
+          "page",
+          "hasNext",
+          "limited",
+          "repositories"
+        ],
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "limited": {
+            "type": "boolean"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitHubOwnedRepository"
+            }
+          }
+        }
+      },
+      "GitHubSavedRepository": {
+        "type": "object",
+        "required": [
+          "repositoryId",
+          "owner",
+          "name",
+          "fullName",
+          "url",
+          "selectedAt"
+        ],
+        "properties": {
+          "repositoryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "selectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GitHubSavedRepositories": {
+        "type": "object",
+        "required": [
+          "connected",
+          "githubUserId",
+          "login",
+          "repositories"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "githubUserId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "login": {
+            "type": "string",
+            "nullable": true
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitHubSavedRepository"
+            }
+          }
+        }
+      },
+      "GitHubRepositorySelection": {
+        "type": "object",
+        "required": [
+          "repositories"
+        ],
+        "properties": {
+          "repositories": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/MyCodeRepositoryInput"
+            },
+            "description": "빈 배열은 선택 비우기. 저장소 고유 ID 중복 금지; 소유자·공개 여부를 서버가 확인한다."
+          }
+        }
+      },
+      "MyCodeSavedAnalysis": {
+        "type": "object",
+        "required": [
+          "conceptCode"
+        ],
+        "properties": {
+          "conceptCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "refresh": {
+            "type": "boolean",
+            "nullable": true,
+            "default": false
+          }
+        }
+      },
+      "MailAvailability": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "mode"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "local",
+              "smtp"
+            ]
+          }
+        }
+      },
+      "EmailVerificationStatus": {
+        "type": "object",
+        "required": [
+          "verified",
+          "verifiedAt",
+          "deliveryEnabled",
+          "deliveryMode"
+        ],
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deliveryEnabled": {
+            "type": "boolean"
+          },
+          "deliveryMode": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "local",
+              "smtp"
+            ]
+          }
+        }
+      },
+      "MailTokenConfirmation": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          }
+        }
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "PasswordResetConfirmation": {
+        "type": "object",
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 64,
+            "pattern": "^[ -~]+$",
+            "writeOnly": true
+          }
+        }
+      },
+      "MailRequestAccepted": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "LearningSettings": {
+        "type": "object",
+        "required": [
+          "conceptFilter",
+          "statisticsDays"
+        ],
+        "properties": {
+          "conceptFilter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "remaining",
+              "completed"
+            ]
+          },
+          "statisticsDays": {
+            "type": "integer",
+            "enum": [
+              30,
+              90,
+              365
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "InternalError": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Unexpected application failure; provider/SQL details are not exposed"
+      },
+      "ResourceNotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "RESOURCE_NOT_FOUND: unknown authenticated API path"
+      },
+      "MethodNotAllowed": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "METHOD_NOT_ALLOWED",
+        "headers": {
+          "Allow": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "Supported methods"
+          }
+        }
+      }
+    }
+  }
+}
