@@ -14,10 +14,12 @@ export type LoginResult = {
 export class ApiError extends Error {
   status: number
   retryAfterSeconds?: number
-  constructor(status: number, message: string, retryAfterSeconds?: number) {
+  code?: string
+  constructor(status: number, message: string, retryAfterSeconds?: number, code?: string) {
     super(message)
     this.status = status
     this.retryAfterSeconds = retryAfterSeconds
+    this.code = code
   }
 }
 
@@ -30,7 +32,8 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CodeItda-Request': 'web', ...options.headers },
     })
-  } catch {
+  } catch (error) {
+    if (options.signal?.aborted) throw error
     throw new Error('서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.')
   }
   if (response.status === 204) return undefined as T

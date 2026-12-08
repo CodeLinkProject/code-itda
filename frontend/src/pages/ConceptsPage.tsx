@@ -4,12 +4,6 @@ import { completeConcept, listSubjects, loadConcept, loadMap } from '../api/conc
 import type { ConceptDetail, ConceptMap, Subject } from '../api/concepts'
 import { useLearningSettings } from '../hooks/useLearningSettings'
 
-function PageNav() {
-  return <nav className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5" aria-label="학습 메뉴">
-    <Link to="/" className="text-xl font-extrabold tracking-tight text-emerald-800">코드잇다.</Link>
-    <div className="flex flex-wrap gap-4 text-sm font-semibold text-slate-600"><Link to="/concepts" className="text-emerald-700">개념맵</Link><Link to="/statistics">통계</Link><Link to="/settings">설정</Link><Link to="/">내 계정</Link></div>
-  </nav>
-}
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : '학습 정보를 불러오지 못했습니다.'
 
 export function ConceptsPage({ token }: { token: string }) {
@@ -53,8 +47,7 @@ export function ConceptsPage({ token }: { token: string }) {
     (filter === 'all' || (filter === 'completed' ? c.completed : !c.completed))
   const visibleCount = map?.areas.flatMap(a => a.units.flatMap(u => u.concepts)).filter(matches).length ?? 0
   const percentage = map && map.totalConcepts > 0 ? Math.round(map.completedConcepts / map.totalConcepts * 100) : 0
-  return <main className="mx-auto min-h-dvh max-w-6xl px-5 py-7 pb-16 sm:px-8">
-    <PageNav />
+  return <div className="mx-auto max-w-6xl px-5 py-7 pb-16 sm:px-8">
     <header className="mb-8"><p className="text-xs font-bold tracking-[.2em] text-emerald-700">CONCEPT MAP</p><h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">하나씩 이해하고, 연결해요.</h1><p className="mt-3 text-base leading-7 text-slate-600">개념을 선택해 설명과 예시를 읽고 학습을 완료해보세요.</p></header>
     <div className="mb-6 flex flex-wrap items-center gap-3"><span className="text-sm font-semibold text-slate-600">과목</span>{subjects.map(s => <button key={s.subjectId} onClick={() => { setLoading(true); setSelected(s.subjectId) }} disabled={selected === s.subjectId} className={'rounded-full border px-5 py-2.5 text-sm font-bold disabled:cursor-default disabled:opacity-100 ' + (selected === s.subjectId ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-slate-200 bg-white text-slate-600')}>{s.name}</button>)}</div>
     {error && <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-5 text-red-800"><p>{error}</p><button onClick={retry} className="mt-3 rounded-lg border border-red-300 px-4 py-2 text-sm font-bold">다시 시도</button></div>}
@@ -77,7 +70,7 @@ export function ConceptsPage({ token }: { token: string }) {
         </section>
       })}
     </> : !error && <p className="rounded-xl bg-white p-8 text-slate-600">등록된 과목이 없습니다.</p>}
-  </main>
+  </div>
 }
 
 export function ConceptDetailPage({ token }: { token: string }) {
@@ -107,8 +100,8 @@ export function ConceptDetailPage({ token }: { token: string }) {
     finally { setSaving(false) }
   }
   const invalidId = !Number.isSafeInteger(id) || id <= 0
-  return <main className="mx-auto min-h-dvh max-w-4xl px-5 py-7 pb-16 sm:px-8">
-    <PageNav /><Link to="/concepts" className="inline-block text-sm font-semibold text-emerald-700 underline underline-offset-4">개념맵으로 돌아가기</Link>
+  return <div className="mx-auto max-w-4xl px-5 py-7 pb-16 sm:px-8">
+    <Link to="/concepts" className="inline-block text-sm font-semibold text-emerald-700 underline underline-offset-4">개념맵으로 돌아가기</Link>
     {error || invalidId ? <div className="mt-8 rounded-xl bg-red-50 p-6 text-red-800" role="alert"><p>{invalidId ? '올바르지 않은 개념 주소입니다.' : error}</p>{!invalidId && <button className="mt-4 rounded-lg border border-red-300 px-4 py-2 text-sm font-bold" onClick={() => { setError(''); setDetail(null); setAttempt(a => a + 1) }}>다시 시도</button>}</div> : detail?.conceptId !== id ? <p className="mt-8" role="status">개념을 불러오고 있어요…</p> : <>
       <header className="py-8"><p className="text-sm text-slate-500">{detail.subjectName} / {detail.areaName} / {detail.unitName}</p><span className="mt-5 inline-block rounded-md bg-emerald-100 px-3 py-1 font-mono text-xs text-emerald-800">{detail.conceptCode}</span><h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{detail.title}</h1><p className="mt-4 text-lg leading-8 text-slate-600">{detail.summary}</p></header>
       <article className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 sm:p-9">
@@ -123,5 +116,5 @@ export function ConceptDetailPage({ token }: { token: string }) {
       <p className="mt-6 text-sm leading-7 text-slate-500">학습 콘텐츠는 초안이며 검토 후 보완됩니다.</p>
       <details className="mt-4 text-sm text-slate-600"><summary className="cursor-pointer">학습 참고 문서</summary><div className="mt-3 flex flex-col gap-3"><a className="underline" href="https://dev.mysql.com/doc/refman/8.0/en/select.html" target="_blank" rel="noreferrer">MySQL 8.0 공식 문서</a><a className="underline" href="https://www.postgresql.org/docs/18/queries-table-expressions.html" target="_blank" rel="noreferrer">PostgreSQL 그룹화 문서</a><a className="underline" href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/SELECT.html" target="_blank" rel="noreferrer">Oracle SELECT·PIVOT 문서</a></div></details>
     </>}
-  </main>
+  </div>
 }

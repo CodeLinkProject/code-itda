@@ -1,3 +1,10 @@
+import { AuthTokenContext } from './api/session-context'
+import { LearningLayout } from './features/learning/LearningLayout'
+import { LearningHomePage } from './features/learning/LearningHomePage'
+import { LearningReviewsPage } from './features/learning/LearningReviewsPage'
+import { QuizPage } from './features/learning/QuizPage'
+import { QuizExplanationPage } from './features/learning/QuizExplanationPage'
+import { QuizResultPage } from './features/learning/QuizResultPage'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router'
@@ -199,18 +206,26 @@ function AppRoutes() {
   if (restoring) return <main className="account-page"><Brand /><p className="notice" role="status">로그인 상태를 확인하고 있어요…</p></main>
   const auth = (mode: 'login' | 'signup') => session ? <Navigate to="/" replace /> : <div className="site-shell"><header className="mobile-brand"><Brand /></header><div className="auth-layout"><div className="left-panel"><Brand /><Intro /></div><AuthForm key={mode} mode={mode} notice={notice} onSession={acceptSession} /></div></div>
   return <Routes>
-    <Route path="/" element={session ? <Account session={session} logout={logout} /> : <Navigate to="/login" replace />} />
+    <Route path="/account" element={session ? <Account session={session} logout={logout} /> : <Navigate to="/login" replace />} />
     <Route path="/login" element={auth('login')} />
     <Route path="/signup" element={auth('signup')} />
     <Route path="/health" element={<HealthPage />} />
     <Route path="/forgot-password" element={<AccountMailPage key="forgot" mode="forgot" />} />
     <Route path="/reset-password" element={<AccountMailPage key="reset" mode="reset" onReset={() => signedOut('비밀번호가 재설정되었습니다. 새 비밀번호로 로그인해주세요.')} />} />
     <Route path="/verify-email" element={<AccountMailPage key="verify" mode="verify" />} />
-    <Route path="/quiz" element={<div>문제풀이 화면 준비 중</div>} />
-    <Route path="/concepts" element={session ? <ConceptsPage token={session.token} /> : <Navigate to="/login" replace />} /><Route path="/concepts/:conceptId" element={session ? <ConceptDetailPage token={session.token} /> : <Navigate to="/login" replace />} />
-    <Route path="/statistics" element={session ? <StatisticsPage token={session.token} /> : <Navigate to="/login" replace />} />
-    <Route path="/settings" element={session ? <SettingsPage token={session.token} member={session.member} onMemberChange={updateMember} onSignedOut={signedOut} /> : <Navigate to="/login" replace />} />
-    <Route path="/experiments/github-a" element={session ? <MyCodeExperimentPage token={session.token} /> : <Navigate to="/login" replace />} />
+    <Route element={session ? <AuthTokenContext.Provider value={session.token}><LearningLayout /></AuthTokenContext.Provider> : <Navigate to="/login" replace />}>
+      <Route index element={<LearningHomePage />} />
+      <Route path="/quiz" element={<Navigate to="/" replace />} />
+      <Route path="/quiz/:sessionId" element={<QuizPage />} />
+      <Route path="/quiz/:sessionId/explanations/:position" element={<QuizExplanationPage />} />
+      <Route path="/quiz/:sessionId/result" element={<QuizResultPage />} />
+      <Route path="/reviews" element={<LearningReviewsPage />} />
+      <Route path="/concepts" element={session && <ConceptsPage token={session.token} />} />
+      <Route path="/concepts/:conceptId" element={session && <ConceptDetailPage token={session.token} />} />
+      <Route path="/statistics" element={session && <StatisticsPage token={session.token} />} />
+      <Route path="/settings" element={session && <SettingsPage token={session.token} member={session.member} onMemberChange={updateMember} onSignedOut={signedOut} />} />
+      <Route path="/experiments/github-a" element={session && <MyCodeExperimentPage token={session.token} />} />
+    </Route>
     <Route path="/auth/github/result" element={<GitHubOAuthResultPage signedIn={session !== null} />} />
     <Route path="/auth/github/register" element={<GitHubRegistrationPage onSession={(result, member) => acceptSession({ token: result.accessToken, member, expiresAt: Date.now() + result.expiresIn * 1000 })} />} />
     <Route path="*" element={<Navigate to="/" replace />} />

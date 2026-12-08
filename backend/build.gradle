@@ -45,3 +45,10 @@ tasks.named('test') {
     inputs.file('../database/005_concept_content_review.sql')
 	useJUnitPlatform()
 }
+
+tasks.named('processTestResources') {
+    from('../database/learning') {
+        include '001-schema.sql', '002-db-questions.sql'
+        into 'learning'
+    }
+}

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
 import { listSubjects } from '../api/concepts'
 import type { Subject } from '../api/concepts'
 import { loadStatistics } from '../api/statistics'
@@ -54,8 +54,7 @@ export default function StatisticsPage({ token }: { token: string }) {
   const error = subjectError || current?.error
   const shades = ['bg-slate-100', 'bg-emerald-200', 'bg-emerald-400', 'bg-emerald-600', 'bg-emerald-800']
   function refresh() { setTo(todayInSeoul()); setAttempt(value => value + 1) }
-  return <main className="mx-auto min-h-dvh max-w-6xl px-5 py-7 pb-16 sm:px-8">
-    <nav className="mb-8 flex flex-wrap justify-between gap-4 border-b border-slate-200 pb-5" aria-label="학습 메뉴"><Link to="/" className="text-xl font-extrabold text-emerald-800">코드잇다.</Link><div className="flex flex-wrap gap-4 text-sm font-semibold"><Link to="/concepts">개념맵</Link><Link to="/statistics" aria-current="page" className="text-emerald-700">통계</Link><Link to="/settings">설정</Link><Link to="/">내 계정</Link></div></nav>
+  return <div className="mx-auto max-w-6xl px-5 py-7 pb-16 sm:px-8">
     <header className="mb-8"><p className="text-xs font-bold tracking-widest text-emerald-700">MY LEARNING</p><h1 className="mt-3 text-3xl font-extrabold">쌓여가는 나의 학습</h1><p className="mt-3 leading-7 text-slate-600">완료한 개념과 날짜별 학습 기록을 확인해보세요.</p></header>
     <div className="mb-6 flex flex-wrap items-center gap-3">
       <label className="flex items-center gap-2 text-sm font-semibold">과목<select className="rounded-lg border border-slate-300 bg-white p-2" value={subjectId ?? ''} onChange={e => setSelected(Number(e.target.value))}>{!subjects?.length && <option value="">과목 없음</option>}{subjects?.map(s => <option key={s.subjectId} value={s.subjectId}>{s.name}</option>)}</select></label>
@@ -82,5 +81,5 @@ export default function StatisticsPage({ token }: { token: string }) {
       </section>
       <section aria-labelledby="areas-title"><h2 id="areas-title" className="mb-4 text-xl font-bold">영역·단원별 진행률</h2><div className="grid gap-5 md:grid-cols-2">{data.areas.map(area => <article key={area.areaId} className="rounded-2xl border border-slate-200 bg-white p-6"><h3 className="text-lg font-bold">{area.name}</h3><Meter progress={area.progress} label={area.name} /><ul className="mt-5 space-y-5 border-t border-slate-100 pt-5">{area.units.map(unit => <li key={unit.unitId}><h4 className="text-sm font-semibold">{unit.name}</h4><Meter progress={unit.progress} label={unit.name} /></li>)}</ul></article>)}</div></section>
     </>}
-  </main>
+  </div>
 }

@@ -52,6 +52,10 @@
     },
     {
       "name": "settings"
+    },
+    {
+      "name": "Learning",
+      "description": "?? ??? ?? ??"
     }
   ],
   "security": [
@@ -2348,6 +2352,316 @@
             "$ref": "#/components/responses/InternalError"
           }
         }
+      }
+    },
+    "/learning/overview": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        }
+      }
+    },
+    "/learning/reviews": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        }
+      }
+    },
+    "/learning/sessions": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "?? ?? ?? ?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "count",
+                  "mode"
+                ],
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "enum": [
+                      5,
+                      10,
+                      15,
+                      20
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "MIXED",
+                      "REVIEW_ONLY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/learning/sessions/{id}": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "?? ?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/learning/sessions/{id}/items/{position}/answer": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "optionNumber"
+                ],
+                "properties": {
+                  "optionNumber": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/learning/sessions/{id}/items/{position}/explanation": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "??? ?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/learning/sessions/{id}/end": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "summary": "?? ?? ??",
+        "responses": {
+          "200": {
+            "description": "?? ??",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "?? ??"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     }
   },
