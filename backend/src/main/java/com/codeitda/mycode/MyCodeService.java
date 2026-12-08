@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 @ConditionalOnProperty(name = "mycode.enabled", havingValue = "true")
 public class MyCodeService {
     private static final int TOP_K = 5;
+    private static final int MAX_CHUNKS = 300;
     private static final int REPOSITORY_LIMIT = 10;
     private static final String GITHUB = "github";
 
@@ -38,26 +39,31 @@ public class MyCodeService {
     private final AiProviders ai;
     private final MyCodeStore store;
     private final int realChunkLimit;
+    private final Duration analysisTimeout;
     private final Semaphore analysisSlots;
     private final ReentrantLock[] analysisLocks = IntStream.range(0, 64)
         .mapToObj(i -> new ReentrantLock()).toArray(ReentrantLock[]::new);
 
     MyCodeService(GithubCollector github, AiProviders ai, MyCodeStore store,
                   @Value("${mycode.analysis.real-max-chunks:20}") int realChunkLimit,
-                  @Value("${mycode.analysis.parallel:2}") int parallelAnalyses) {
+                  @Value("${mycode.analysis.parallel:2}") int parallelAnalyses,
+                  @Value("${mycode.analysis.timeout-seconds:120}") int analysisTimeoutSeconds) {
         this.github = github;
         this.ai = ai;
         this.store = store;
-        if (realChunkLimit < 1 || realChunkLimit > 80 || parallelAnalyses < 1 || parallelAnalyses > 8) {
+        if (realChunkLimit < 1 || realChunkLimit > MAX_CHUNKS || parallelAnalyses < 1 || parallelAnalyses > 8
+                || analysisTimeoutSeconds < 1 || analysisTimeoutSeconds > 1800
+                || analysisTimeoutSeconds < github.collectionTimeoutSeconds()) {
             throw new IllegalArgumentException("Invalid MyCode analysis limits");
         }
         this.realChunkLimit = realChunkLimit;
+        this.analysisTimeout = Duration.ofSeconds(analysisTimeoutSeconds);
         this.analysisSlots = new Semaphore(parallelAnalyses);
     }
 
     public Capabilities capabilities() {
         return new Capabilities(ai.configured(), ai.model(false), ai.model(true),
-            github.maxFiles(), realChunkLimit, 300);
+            github.maxFiles(), realChunkLimit, MAX_CHUNKS);
     }
 
     public Analysis analyze(String account, String repositoryInput, String branch, String root, boolean external, boolean consent) {
@@ -89,12 +95,12 @@ public class MyCodeService {
         return analyze(account, previous.repository(), previous.branch(), previous.root(), external, consent);
     }
 
-    private int chunkLimit(boolean external) { return external ? realChunkLimit : 300; }
+    private int chunkLimit(boolean external) { return external ? realChunkLimit : MAX_CHUNKS; }
 
     private Analysis index(String account, String repository, String branch, String root,
                            boolean external, boolean consent) {
         Instant startedAt = Instant.now();
-        long deadline = System.nanoTime() + Duration.ofSeconds(120).toNanos();
+        long deadline = System.nanoTime() + analysisTimeout.toNanos();
         String model = ai.model(external);
         Set<String> repositories = new HashSet<>();
         for (Analysis analysis : store.analyses(account)) repositories.add(analysis.source() + "/" + analysis.repository());

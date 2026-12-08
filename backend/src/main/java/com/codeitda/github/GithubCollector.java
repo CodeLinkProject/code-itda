@@ -35,6 +35,7 @@ public class GithubCollector {
     private static final int MAX_BYTES = 50_000;
     private final int maxBlobRequests;
     private final int maxFiles;
+    private final Duration collectionTimeout;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
     private final ObjectMapper json = new ObjectMapper();
     private final String origin;
@@ -43,25 +44,29 @@ public class GithubCollector {
     @Autowired
     public GithubCollector(@Value("${mycode.github.token:}") String token,
                            @Value("${mycode.github.max-files:15}") int maxFiles,
-                           @Value("${mycode.github.max-blob-requests:20}") int maxBlobRequests) {
-        this("https://api.github.com", token, maxFiles, maxBlobRequests);
+                           @Value("${mycode.github.max-blob-requests:20}") int maxBlobRequests,
+                           @Value("${mycode.github.collection-timeout-seconds:65}") int collectionTimeoutSeconds) {
+        this("https://api.github.com", token, maxFiles, maxBlobRequests, collectionTimeoutSeconds);
     }
 
     GithubCollector(String origin, String token) {
-        this(origin, token, 15, 20);
+        this(origin, token, 15, 20, 65);
     }
 
-    private GithubCollector(String origin, String token, int maxFiles, int maxBlobRequests) {
-        if (maxFiles < 1 || maxBlobRequests < maxFiles || maxBlobRequests > 80) {
+    GithubCollector(String origin, String token, int maxFiles, int maxBlobRequests, int collectionTimeoutSeconds) {
+        if (maxFiles < 1 || maxFiles > 200 || maxBlobRequests < maxFiles || maxBlobRequests > 400
+                || collectionTimeoutSeconds < 1 || collectionTimeoutSeconds > 300) {
             throw new IllegalArgumentException("Invalid GitHub collection limits");
         }
         this.maxFiles = maxFiles;
+        this.collectionTimeout = Duration.ofSeconds(collectionTimeoutSeconds);
         this.maxBlobRequests = maxBlobRequests;
         this.origin = origin;
         this.token = token;
     }
 
     public int maxFiles() { return maxFiles; }
+    public long collectionTimeoutSeconds() { return collectionTimeout.toSeconds(); }
 
     public record Source(String path, String code, String language, String blob) {}
     public record Snapshot(String repository, String branch, String root, String commit, List<Source> files,
@@ -199,7 +204,7 @@ public class GithubCollector {
     public Snapshot collect(String repository, String branch, String path) {
         String root = rootPath(path);
         String prefix = "/repos/" + repositoryName(repository);
-        long deadline = deadline();
+        long deadline = System.nanoTime() + collectionTimeout.toNanos();
         var commit = resolveBranch(prefix, branch, deadline);
         JsonNode entries = tree(prefix, subtree(prefix, commit.tree(), root, deadline), true, deadline);
         List<JsonNode> blobs = new ArrayList<>();

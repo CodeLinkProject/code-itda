@@ -15,7 +15,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "spring.datasource.url=jdbc:h2:mem:mycode-http;MODE=MySQL;DB_CLOSE_DELAY=-1")
+    properties = {
+        "spring.datasource.url=jdbc:h2:mem:mycode-http;MODE=MySQL;DB_CLOSE_DELAY=-1",
+        "mycode.analysis.real-max-chunks=300",
+        "mycode.analysis.timeout-seconds=900",
+        "mycode.ai.daily-call-limit=500"
+    })
 @ActiveProfiles("mycode-test")
 @org.springframework.test.context.jdbc.Sql(scripts = "file:../database/004_concept_seed.sql",
     config = @org.springframework.test.context.jdbc.SqlConfig(encoding = "UTF-8"))
@@ -68,7 +73,9 @@ class MyCodeHttpTest {
         assertEquals("mock", result.path("mode").asString());
         var options = client.send(HttpRequest.newBuilder(URI.create(base + "options"))
             .header("Authorization", auth).GET().build(), HttpResponse.BodyHandlers.ofString());
-        var concepts = json.readTree(options.body()).path("data").path("concepts");
+        var configuration = json.readTree(options.body()).path("data");
+        assertEquals(300, configuration.path("capabilities").path("realChunkLimit").asInt());
+        var concepts = configuration.path("concepts");
         assertEquals(30, concepts.size());
         for (var concept : concepts) {
             String body = json.writeValueAsString(Map.of("conceptCode", concept.path("code").asString(), "analysisIds", List.of(id)));

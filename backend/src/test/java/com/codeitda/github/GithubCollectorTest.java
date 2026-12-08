@@ -11,6 +11,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GithubCollectorTest {
+    @Test void acceptsExpandedStandardLimitsAndRejectsOutOfRangeValues() {
+        var collector = new GithubCollector("http://127.0.0.1", "", 200, 400, 300);
+        assertEquals(200, collector.maxFiles());
+        assertEquals(300, collector.collectionTimeoutSeconds());
+        assertThrows(IllegalArgumentException.class,
+            () -> new GithubCollector("http://127.0.0.1", "", 201, 400, 300));
+        assertThrows(IllegalArgumentException.class,
+            () -> new GithubCollector("http://127.0.0.1", "", 200, 401, 300));
+        assertThrows(IllegalArgumentException.class,
+            () -> new GithubCollector("http://127.0.0.1", "", 200, 400, 301));
+    }
+
     @Test void collectsPinnedTreeAndFiltersSecretsAndSymlinks() throws Exception {
         var commit = "1".repeat(40);
         var tree = "2".repeat(40);
