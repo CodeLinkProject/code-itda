@@ -1,8 +1,0 @@
--- Optional preflight after the team-owned concept schema is agreed.
--- Adapt concept(code) to its actual table and column before running.
--- Expected result is zero unmatched concept codes.
-SELECT DISTINCT q.concept_code
-FROM quiz_question q
-LEFT JOIN concept c ON c.code = q.concept_code
-WHERE q.subject_code = 'DB' AND c.code IS NULL
-ORDER BY q.concept_code;

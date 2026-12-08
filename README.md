@@ -1,7 +1,6 @@
 # 코드잇다 (CodeItda)
 
-개발자 A의 현재 [기능 명세·ERD·API 및 콘텐츠 검토 문서](docs/README.md)를 참고하세요.
-다음 작업은 [작업 재개 기록](docs/SESSION-HANDOFF.md)의 완료 상태·검증 결과·Git 업로드 준비를 기준으로 이어갑니다.
+통합 빌드·실행·EC2 배포는 [배포 안내](docs/deployment.md)를 참고하세요. 팀원 구현 이력과 ERD는 [기능 문서](docs/README.md)에 있습니다.
 [TXT 요구사항 대조](docs/requirements-audit.md)에서 구현 완료·공동 합의·외부 설정·사람 검토를 구분합니다. PK 구조는 [010 변경 절차](docs/primary-key-alignment.md) 적용 기준입니다.
 
 CS 개념과 GitHub 코드를 기반으로 학습하는 서비스입니다. 두 팀원이 하나의 모노레포에서 각자 맡은 도메인의 프론트엔드와 백엔드를 개발합니다. 프론트엔드는 React 웹 앱이며, 배포용 빌드에서 PWA 설치·업데이트·연결 끊김 안내를 제공합니다.
@@ -48,7 +47,7 @@ code-itda/
 CREATE DATABASE IF NOT EXISTS code_itda CHARACTER SET utf8mb4;
 ```
 
-각 팀원은 자신의 로컬 MySQL을 사용합니다. Hibernate의 `ddl-auto=none` 설정에 따라 스키마 변경은 `database/`에 SQL 파일로 추가하고 검토 후 각자 적용합니다. 신규 DB는 001→002→003→004→006→007→008→009→010 순서로 적용하고, 기존 초안 콘텐츠는 005로 보완합니다. [ERD와 적용 순서](docs/developer-a-erd.md)를 확인하세요. 테이블 생성 SQL 001~003·006·007은 기존 테이블에 재실행하지 않습니다. database/verification의 SQL은 전용 격리 검사 외에는 적용하지 않습니다.
+각 팀원은 자신의 로컬 MySQL을 사용합니다. Hibernate의 `ddl-auto=none` 설정에 따라 스키마 변경은 `database/`에 SQL 파일로 추가하고 검토 후 각자 적용합니다. 신규 DB는 001→002→003→004→006→007→008→009→010 순서로 적용하고, 기존 초안 콘텐츠는 005로 보완합니다. 이어서 `database/learning/001-schema.sql`, `database/learning/002-db-questions.sql`, `database/mycode.sql`을 적용합니다. [ERD와 적용 순서](docs/developer-a-erd.md)를 확인하세요. 테이블 생성 SQL 001~003·006·007은 기존 테이블에 재실행하지 않습니다. database/verification의 SQL은 전용 격리 검사 외에는 적용하지 않습니다.
 
 ### 2. 백엔드 환경변수 설정 및 실행
 
@@ -61,7 +60,7 @@ CREATE DATABASE IF NOT EXISTS code_itda CHARACTER SET utf8mb4;
 
 Windows에서는 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File scripts/start-backend.ps1`로 실행할 수 있습니다. MySQL 비밀번호를 숨김 입력하고 JWT 키를 해당 실행의 메모리에서 생성합니다. 직접 실행할 때는 `backend/AUTH-NOTES.md`의 예시로 JWT_SECRET도 준비하세요.
 
-GitHub 로그인은 [OAuth App 준비와 실행 안내](docs/github-oauth.md)를 따릅니다. `scripts/start-github-oauth.ps1 -ConfigureOAuth`는 Client Secret·MySQL 비밀번호를 숨김 입력하고 006~010 적용 여부도 확인합니다. Client 설정 전에도 기존 자체 로그인과 MyCode 공개 저장소 실험을 사용할 수 있습니다.
+GitHub 로그인은 [OAuth App 준비와 실행 안내](docs/github-oauth.md)를 따릅니다. `scripts/start-github-oauth.ps1 -ConfigureOAuth`는 Client Secret·MySQL 비밀번호를 숨김 입력하고 006~010 적용 여부도 확인합니다. Client 설정 전에도 기존 자체 로그인과 MyCode V1 공개 저장소 분석을 사용할 수 있습니다.
 
 Windows PowerShell에서 비밀번호를 입력한 뒤 **같은 터미널**에서 백엔드를 실행합니다.
 
