@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import { Readable } from 'node:stream'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
@@ -104,7 +106,7 @@ test('production service worker caches only public files and shows offline notic
   expect(paths).toContain('/offline.html')
   expect(paths.some(path => path.startsWith('/api/') || ['/index.html', '/login', '/settings'].includes(path))).toBe(false)
   await context.setOffline(true)
-  await page.goto('/concepts')
+  await page.goto('/mycode?conceptCode=DB-02-03-03')
   await expect(page.getByRole('heading', { name: '인터넷 연결을 확인해주세요.' })).toBeVisible()
 })
 
@@ -144,4 +146,66 @@ test('late settings read during token refresh cannot overwrite a successful save
   releaseOld?.()
   await expect.poll(() => oldResponseSent).toBe(true)
   await expect(page.getByLabel('개념맵 기본 보기')).toHaveValue('completed')
+})
+
+test('PWA manifest, install controls and waiting update work in Edge', async ({ page, context, baseURL }) => {
+  const workerResponse = await fetch(new URL('/sw.js', baseURL))
+  expect(workerResponse.ok).toBe(true)
+  const worker = await workerResponse.text()
+  const nextCache = 'codeitda-static-integration-next'
+  let updated = false
+  const server = createServer(async (request, response) => {
+    try {
+      if (request.url === '/sw.js') {
+        response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+        response.end(updated ? worker.replace(/codeitda-static-[a-f0-9]+/, nextCache) : worker)
+        return
+      }
+      const file = await fetch(new URL(request.url ?? '/', baseURL))
+      response.writeHead(file.status, { 'Content-Type': file.headers.get('content-type') ?? 'text/plain' })
+      if (file.body) Readable.fromWeb(file.body).pipe(response)
+      else response.end()
+    } catch {
+      response.writeHead(502).end()
+    }
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Local server did not start')
+  const origin = 'http://127.0.0.1:' + address.port
+  try {
+    await api(page, true)
+    await page.goto(origin + '/settings')
+    await page.evaluate(async () => { await navigator.serviceWorker.ready })
+    await page.reload()
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+    const cdp = await context.newCDPSession(page)
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+    expect(installabilityErrors.filter(error => error.errorId !== 'in-incognito')).toEqual([])
+    await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest')
+
+    // Exercise the app's install controls without keeping an OS installation.
+    await page.evaluate(() => {
+      const install = new Event('beforeinstallprompt', { cancelable: true })
+      Object.assign(install, { prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'accepted' }) })
+      window.dispatchEvent(install)
+    })
+    await page.getByRole('button', { name: '앱 설치', exact: true }).click()
+    await expect(page.getByText('설치를 요청했습니다.')).toBeVisible()
+    await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
+    await expect(page.getByText('앱 모드로 이용하고 있습니다.')).toBeVisible()
+
+    updated = true
+    await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
+    const button = page.getByRole('button', { name: '새 버전으로 다시 열기' })
+    await expect(button).toBeVisible()
+    await Promise.all([page.waitForEvent('framenavigated', frame => frame === page.mainFrame()), button.click()])
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter(key => key.startsWith('codeitda-static-'))))
+      .toEqual([nextCache])
+    await expect(page.getByRole('heading', { name: '학습 화면 설정' })).toBeVisible()
+  } finally {
+    await page.close()
+    server.closeAllConnections()
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+  }
 })

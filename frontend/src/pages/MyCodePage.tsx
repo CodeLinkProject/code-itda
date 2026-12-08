@@ -76,6 +76,7 @@ export default function MyCodePage({ token }: { token: string }) {
   const [repository, setRepository] = useState<RepositoryBranches | null>(null)
   const [branch, setBranch] = useState('')
   const [root, setRoot] = useState('/')
+  const [directoryInput, setDirectoryInput] = useState('/')
   const [directories, setDirectories] = useState<Directories | null>(null)
   const [text, setText] = useState('')
   const [includeDescription, setIncludeDescription] = useState(true)
@@ -155,13 +156,16 @@ export default function MyCodePage({ token }: { token: string }) {
     setBusy('directories')
     const query = new URLSearchParams({ repository: repositoryName, branch: selectedBranch, path })
     try {
-      setDirectories(await call<Directories>('github/directories?' + query))
+      const loaded = await call<Directories>('github/directories?' + query)
+      setDirectories(loaded)
+      setDirectoryInput(loaded.root)
     } catch (reason) { fail(reason) } finally { setBusy(null) }
   }
 
   async function selectBranch(repositoryName: string, selectedBranch: string) {
     setBranch(selectedBranch)
     setRoot('/')
+    setDirectoryInput('/')
     setDirectories(null)
     await browseDirectories(repositoryName, selectedBranch, '/')
   }
@@ -264,7 +268,18 @@ export default function MyCodePage({ token }: { token: string }) {
             {repository.nextPage !== null && <button type="button" className="mc-quiet" disabled={!!busy}
               onClick={() => void loadRepository(repository.nextPage ?? 1)}>브랜치 더 보기</button>}
             <div>
-              <p>디렉터리 탐색 {directories?.root ?? '/'}</p>
+              <form onSubmit={event => {
+                event.preventDefault()
+                void browseDirectories(repository.repository, branch, directoryInput.trim())
+              }}>
+                <label htmlFor="mc-directory">디렉터리 경로</label>
+                <div className="mc-input-row">
+                  <input id="mc-directory" disabled={!!busy} maxLength={1024} required value={directoryInput}
+                    onChange={event => setDirectoryInput(event.target.value)} />
+                  <button type="submit" className="mc-quiet" disabled={!!busy || !directoryInput.trim()}>경로 열기</button>
+                </div>
+              </form>
+              <p>현재 디렉터리 {directories?.root ?? '/'}</p>
               {!directories && !busy && <button type="button" className="mc-quiet"
                 onClick={() => void selectBranch(repository.repository, branch)}>디렉터리 다시 불러오기</button>}
               {directories && <>

@@ -32,7 +32,8 @@ test('online navigation is never cached; offline navigation returns only public 
   assert.deepEqual(online.cached, [])
   const offline = worker(true)
   assert.equal(await offline.fetchRequest('/settings', { mode: 'navigate' }), 'cached:/offline.html')
-  assert.deepEqual(offline.cached, ['/offline.html'])
+  assert.equal(await offline.fetchRequest('/mycode?conceptCode=DB-02-03-03', { mode: 'navigate' }), 'cached:/offline.html')
+  assert.deepEqual(offline.cached, ['/offline.html', '/offline.html'])
 })
 test('waiting worker activates only after explicit update message', () => {
   const w = worker()

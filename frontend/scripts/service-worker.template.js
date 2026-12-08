@@ -15,12 +15,12 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.search || request.headers.has('Authorization')
+  if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('Authorization')
       || url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return
   if (request.mode === 'navigate') {
     // Navigations can contain personal state. Do not write their responses to Cache Storage.
     event.respondWith(fetch(request).catch(() => caches.open(CACHE_NAME).then(cache => cache.match('/offline.html'))))
-  } else if (allowed.has(url.pathname)) {
+  } else if (!url.search && allowed.has(url.pathname)) {
     event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.pathname)).then(cached => cached || fetch(request)))
   }
 })
