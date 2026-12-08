@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "CodeItda 개발자 A 구현 API",
+    "title": "CodeItda API",
     "version": "2026-12-06",
-    "description": "현재 구현의 기본 API·A MyCode 실험·GitHub OAuth 명세. B 도메인 API는 정의하지 않는다. OAuth는 Client 설정과 006 스키마 적용이 필요하며 최종 공통 인터페이스는 팀 검토 대상이다."
+    "description": "코드잇다 인증, 개념 학습, 문제풀이, 복습, MyCode V1 통합 API"
   },
   "servers": [
     {
@@ -35,10 +35,6 @@
       "name": "health"
     },
     {
-      "name": "experiment-a",
-      "description": "공통 계약 확정 전 개발자 A의 독립 MyCode 실험"
-    },
-    {
       "name": "github-oauth",
       "description": "개발자 A 로컬 OAuth 로그인·가입·연결. 최종 공통 계약은 팀 검토 대상."
     },
@@ -55,7 +51,11 @@
     },
     {
       "name": "Learning",
-      "description": "?? ??? ?? ??"
+      "description": "퀴즈 세션과 복습 일정"
+    },
+    {
+      "name": "MyCode",
+      "description": "공개 저장소의 V1 분석과 개념 검색"
     }
   ],
   "security": [
@@ -959,90 +959,6 @@
         ]
       }
     },
-    "/experiments/github-a/analyze": {
-      "post": {
-        "tags": [
-          "experiment-a"
-        ],
-        "operationId": "analyzePublicCodeExperimentA",
-        "summary": "공개 저장소의 개념 관련 코드 단서 탐색",
-        "x-experimental": true,
-        "description": "A 독립 실험. 외부 GitHub GET만 사용. 기본 브랜치의 커밋을 고정해 저장소별 최대 12개 UTF-8 소스 파일(각 32KiB)을 수집하고 최대 5개 근거를 반환한다. 각 저장소 오류는 200 응답의 errorCode/errorMessage로 구분한다. partial 결과의 빈 matches는 저장소 전체의 관련 코드 부재를 의미하지 않는다. GitHub OAuth·LLM·DB 저장은 포함하지 않는다.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MyCodeAnalysis"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "저장소별 성공·부분 수집·오류 결과",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/MyCodeResult"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "INVALID_REQUEST / INVALID_REPOSITORY",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "UNAUTHORIZED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "CONCEPT_NOT_FOUND",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "MYCODE_BUSY: 동시 분석 슬롯 초과",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
     "/auth/github/status": {
       "get": {
         "tags": [
@@ -1750,109 +1666,6 @@
         }
       }
     },
-    "/experiments/github-a/analyze-saved": {
-      "post": {
-        "tags": [
-          "github-repositories"
-        ],
-        "operationId": "analyzeSavedGitHubRepositories",
-        "summary": "저장된 선택으로 MyCode A 실험",
-        "description": "회원 ID·저장소 목록은 JWT와 서버 저장값에서만 가져온다. 저장소 고유 ID·소유자·공개 여부를 재검증한다. 사전 검증 실패 시 전체 분석을 시작하지 않으며, 코드 수집 중 오류는 기존 MyCode 저장소별 응답을 따른다.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MyCodeSavedAnalysis"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "정상 처리",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/MyCodeResult"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "INVALID_REQUEST / REPOSITORIES_NOT_SELECTED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "UNAUTHORIZED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "CONCEPT_NOT_FOUND",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "GITHUB_NOT_CONNECTED / GITHUB_CONNECTION_CHANGED / GITHUB_SELECTION_UNAVAILABLE",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "MYCODE_BUSY",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          },
-          "502": {
-            "description": "GitHub 조회 오류",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/auth/mail/status": {
       "get": {
         "tags": [
@@ -2359,10 +2172,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "?? ??",
+        "summary": "학습 현황",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2377,7 +2190,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         }
       }
@@ -2387,10 +2200,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "?? ??",
+        "summary": "복습 일정",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2405,7 +2218,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         }
       }
@@ -2415,10 +2228,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "?? ?? ?? ?? ??",
+        "summary": "학습 세션 시작 또는 재개",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2433,7 +2246,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         },
         "requestBody": {
@@ -2475,10 +2288,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "?? ?? ??",
+        "summary": "학습 세션 조회",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2493,7 +2306,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         },
         "parameters": [
@@ -2514,10 +2327,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "?? ??",
+        "summary": "답안 제출",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2532,7 +2345,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         },
         "requestBody": {
@@ -2582,10 +2395,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "??? ?? ??",
+        "summary": "제출한 답안 해설",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2600,7 +2413,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         },
         "parameters": [
@@ -2630,10 +2443,10 @@
         "tags": [
           "Learning"
         ],
-        "summary": "?? ?? ??",
+        "summary": "학습 세션 종료",
         "responses": {
           "200": {
-            "description": "?? ??",
+            "description": "정상 처리",
             "content": {
               "application/json": {
                 "schema": {
@@ -2648,7 +2461,7 @@
             }
           },
           "401": {
-            "description": "?? ??"
+            "description": "인증 필요"
           }
         },
         "parameters": [
@@ -2662,6 +2475,345 @@
             }
           }
         ]
+      }
+    },
+    "/mycode/options": {
+      "get": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "검색 모델과 개념 선택",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        }
+      }
+    },
+    "/mycode/repositories": {
+      "get": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "내 분석 목록",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        }
+      }
+    },
+    "/mycode/github/repository": {
+      "get": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "공개 저장소 브랜치 목록",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        },
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/mycode/github/directories": {
+      "get": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "브랜치 디렉터리 목록",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        },
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/mycode/analyses": {
+      "post": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "공개 저장소 분석",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repository": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "root": {
+                    "type": "string"
+                  },
+                  "savedRepositoryId": {
+                    "type": "integer"
+                  },
+                  "external": {
+                    "type": "boolean"
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mycode/analyses/{id}/reanalyze": {
+      "post": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "이전과 같은 범위 재분석",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "external": {
+                    "type": "boolean"
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mycode/search": {
+      "post": {
+        "tags": [
+          "MyCode"
+        ],
+        "summary": "분석 범위에서 개념 검색",
+        "responses": {
+          "200": {
+            "description": "정상 처리",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "analysisIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  },
+                  "conceptCode": {
+                    "type": "string"
+                  },
+                  "conceptText": {
+                    "type": "string"
+                  },
+                  "includeDescription": {
+                    "type": "boolean"
+                  },
+                  "external": {
+                    "type": "boolean"
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "analysisIds"
+                ]
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -3231,212 +3383,6 @@
           }
         }
       },
-      "MyCodeRepositoryInput": {
-        "type": "object",
-        "required": [
-          "owner",
-          "name"
-        ],
-        "properties": {
-          "owner": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 39,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
-            "description": "단독 . 또는 .. 불가"
-          }
-        }
-      },
-      "MyCodeAnalysis": {
-        "type": "object",
-        "required": [
-          "conceptCode",
-          "repositories"
-        ],
-        "properties": {
-          "conceptCode": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20
-          },
-          "repositories": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 2,
-            "items": {
-              "$ref": "#/components/schemas/MyCodeRepositoryInput"
-            },
-            "description": "owner/name 대소문자를 무시한 중복 불가"
-          },
-          "refresh": {
-            "type": "boolean",
-            "nullable": true,
-            "default": false,
-            "description": "true이면 최근 수집 결과를 사용하지 않고 새로 수집"
-          }
-        }
-      },
-      "MyCodeEvidence": {
-        "type": "object",
-        "required": [
-          "path",
-          "startLine",
-          "endLine",
-          "evidenceLine",
-          "snippet",
-          "explanation",
-          "indirect",
-          "signalCount"
-        ],
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "startLine": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "endLine": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "evidenceLine": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "snippet": {
-            "type": "string"
-          },
-          "explanation": {
-            "type": "string"
-          },
-          "indirect": {
-            "type": "boolean"
-          },
-          "signalCount": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "MyCodeFinding": {
-        "type": "object",
-        "required": [
-          "code",
-          "url"
-        ],
-        "properties": {
-          "code": {
-            "$ref": "#/components/schemas/MyCodeEvidence"
-          },
-          "url": {
-            "type": "string",
-            "format": "uri",
-            "description": "분석 커밋에 고정한 GitHub 원문 링크"
-          }
-        }
-      },
-      "MyCodeReport": {
-        "type": "object",
-        "required": [
-          "repository",
-          "commitSha",
-          "analyzedAt",
-          "scannedFiles",
-          "eligibleFiles",
-          "partial",
-          "cached",
-          "warning",
-          "errorCode",
-          "errorMessage",
-          "matches"
-        ],
-        "properties": {
-          "repository": {
-            "type": "string"
-          },
-          "commitSha": {
-            "type": "string",
-            "nullable": true
-          },
-          "analyzedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "scannedFiles": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "eligibleFiles": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "partial": {
-            "type": "boolean"
-          },
-          "cached": {
-            "type": "boolean"
-          },
-          "warning": {
-            "type": "string"
-          },
-          "errorCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "errorMessage": {
-            "type": "string",
-            "nullable": true
-          },
-          "matches": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MyCodeFinding"
-            }
-          }
-        }
-      },
-      "MyCodeResult": {
-        "type": "object",
-        "required": [
-          "conceptCode",
-          "conceptTitle",
-          "method",
-          "elapsedMillis",
-          "repositories"
-        ],
-        "properties": {
-          "conceptCode": {
-            "type": "string"
-          },
-          "conceptTitle": {
-            "type": "string"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "KEYWORD_EVIDENCE"
-            ]
-          },
-          "elapsedMillis": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "repositories": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MyCodeReport"
-            }
-          }
-        }
-      },
       "GitHubAvailability": {
         "type": "object",
         "required": [
@@ -3713,24 +3659,6 @@
               "$ref": "#/components/schemas/MyCodeRepositoryInput"
             },
             "description": "빈 배열은 선택 비우기. 저장소 고유 ID 중복 금지; 소유자·공개 여부를 서버가 확인한다."
-          }
-        }
-      },
-      "MyCodeSavedAnalysis": {
-        "type": "object",
-        "required": [
-          "conceptCode"
-        ],
-        "properties": {
-          "conceptCode": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20
-          },
-          "refresh": {
-            "type": "boolean",
-            "nullable": true,
-            "default": false
           }
         }
       },

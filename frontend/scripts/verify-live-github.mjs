@@ -101,10 +101,14 @@ try {
       && chosen.every(repository => restored.repositories.some(value => value.repositoryId === repository.repositoryId)), 'SELECTION_NOT_PERSISTED')
     report.checks.repositorySelection = 'passed'
     stage = 'analyze-saved-repositories'
-    const analysis = await request('/experiments/github-a/analyze-saved', { method: 'POST', auth: true, body: { conceptCode: 'DB-01-01-02', refresh: true } })
-    requireCheck(analysis.repositories.length === chosen.length, 'ANALYSIS_REPOSITORY_COUNT')
-    report.checks.savedAnalysis = analysis.repositories.every(value => !value.errorCode) ? 'passed' : 'external-error-or-partial'
-    report.analysis = analysis.repositories.map(value => ({ scannedFiles: value.scannedFiles, matches: value.matches.length, partial: value.partial, errorCode: value.errorCode }))
+    report.analysis = []
+    for (const repo of saved.repositories) {
+      const analysis = await request('/mycode/analyses', { method: 'POST', auth: true,
+        body: { savedRepositoryId: repo.repositoryId, external: false } })
+      requireCheck(Number.isSafeInteger(analysis.id) && typeof analysis.commit === 'string', 'ANALYSIS_NOT_PUBLISHED')
+      report.analysis.push({ scannedFiles: analysis.files, chunks: analysis.chunks, partial: analysis.collectionLimited })
+    }
+    report.checks.savedAnalysis = 'passed'
   } else {
     report.checks.repositorySelection = 'not-run-no-owned-public-repository'
     report.checks.savedAnalysis = 'not-run-no-owned-public-repository'
@@ -118,7 +122,7 @@ try {
   await save()
   await callbackAfterClick(page, page.getByRole('button', { name: 'GitHub로 계속하기', exact: true }), '/login')
   // Wait for the actual frontend to restore its session; avoid racing its Refresh cookie rotation.
-  await page.getByRole('button', { name: '로그아웃', exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByRole('heading', { name: '오늘의 CS 학습' }).waitFor({ timeout: 30_000 })
   stage = 'confirm-github-sign-in'
   await page.close()
   token = (await request('/auth/refresh', { method: 'POST' })).accessToken

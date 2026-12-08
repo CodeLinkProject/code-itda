@@ -68,7 +68,7 @@ class ApiDocumentationTests {
                 if(Set.of("get","post","put","patch","delete").contains(method))
                     documented.add(method.toUpperCase(Locale.ROOT)+" /api/v1"+path);
         }
-        assertEquals(41,documented.size());
+        assertEquals(46,documented.size());
         assertEquals(actual,documented);
     }
     @Test void swaggerUsesLocalAssetsWithoutPersistentAuthorizationOrExternalValidator() throws Exception {

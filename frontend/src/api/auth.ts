@@ -34,7 +34,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
-    throw new Error('서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.')
+    throw new Error('서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.', { cause: error })
   }
   if (response.status === 204) return undefined as T
   const body = await response.json().catch(() => null)
@@ -42,7 +42,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     const retryHeader = response.headers.get('Retry-After')
     const seconds = retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : undefined
     const retryAfter = seconds !== undefined && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined
-    throw new ApiError(response.status, body?.message ?? '요청을 처리하지 못했습니다. 다시 시도해주세요.', retryAfter)
+    throw new ApiError(response.status, body?.message ?? '요청을 처리하지 못했습니다. 다시 시도해주세요.', retryAfter, body?.code)
   }
   if (!body || !('data' in body)) throw new Error('서버 응답을 확인할 수 없습니다.')
   return body.data as T

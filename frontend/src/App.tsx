@@ -12,7 +12,7 @@ import HealthPage from './pages/HealthPage'
 import StatisticsPage from './pages/StatisticsPage'
 import SettingsPage from './pages/SettingsPage'
 import { AccountMailPage } from './pages/AccountMailPages'
-import MyCodeExperimentPage from './pages/MyCodeExperimentPage'
+import MyCodePage from './pages/MyCodePage'
 import GitHubSignInButton from './components/GitHubSignInButton'
 import { GitHubOAuthResultPage, GitHubRegistrationPage } from './pages/GitHubOAuthPages'
 import { ConceptsPage, ConceptDetailPage } from './pages/ConceptsPage'
@@ -217,14 +217,14 @@ function AppRoutes() {
       <Route index element={<LearningHomePage />} />
       <Route path="/quiz" element={<Navigate to="/" replace />} />
       <Route path="/quiz/:sessionId" element={<QuizPage />} />
-      <Route path="/quiz/:sessionId/explanations/:position" element={<QuizExplanationPage />} />
+      <Route path="/quiz/:sessionId/explanations/:position" element={<QuizExplanationPage myCodeHref={({ conceptCode }) => '/mycode?conceptCode=' + encodeURIComponent(conceptCode)} />} />
       <Route path="/quiz/:sessionId/result" element={<QuizResultPage />} />
       <Route path="/reviews" element={<LearningReviewsPage />} />
       <Route path="/concepts" element={session && <ConceptsPage token={session.token} />} />
       <Route path="/concepts/:conceptId" element={session && <ConceptDetailPage token={session.token} />} />
       <Route path="/statistics" element={session && <StatisticsPage token={session.token} />} />
       <Route path="/settings" element={session && <SettingsPage token={session.token} member={session.member} onMemberChange={updateMember} onSignedOut={signedOut} />} />
-      <Route path="/experiments/github-a" element={session && <MyCodeExperimentPage token={session.token} />} />
+      <Route path="/mycode" element={session && <MyCodePage token={session.token} />} />
     </Route>
     <Route path="/auth/github/result" element={<GitHubOAuthResultPage signedIn={session !== null} />} />
     <Route path="/auth/github/register" element={<GitHubRegistrationPage onSession={(result, member) => acceptSession({ token: result.accessToken, member, expiresAt: Date.now() + result.expiresIn * 1000 })} />} />

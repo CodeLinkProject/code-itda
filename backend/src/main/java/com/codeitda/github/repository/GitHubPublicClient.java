@@ -1,4 +1,4 @@
-package com.codeitda.github.experiment;
+package com.codeitda.github.repository;
 
 import com.codeitda.global.ApiException;
 import java.net.http.HttpClient;
@@ -28,7 +28,7 @@ public class GitHubPublicClient {
         var builder=RestClient.builder().baseUrl("https://api.github.com").requestFactory(factory)
             .defaultHeader("Accept","application/vnd.github+json")
             .defaultHeader("X-GitHub-Api-Version","2022-11-28")
-            .defaultHeader("User-Agent","CodeItda-MyCode-A");
+            .defaultHeader("User-Agent","CodeItda-RepositoryDirectory");
         if(!token.isBlank()) builder.defaultHeader("Authorization","Bearer "+token.strip());
         client=builder.build();
     }

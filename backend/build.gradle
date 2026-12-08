@@ -47,6 +47,7 @@ tasks.named('test') {
 }
 
 tasks.named('processTestResources') {
+    from('../database/mycode.sql')
     from('../database/learning') {
         include '001-schema.sql', '002-db-questions.sql'
         into 'learning'

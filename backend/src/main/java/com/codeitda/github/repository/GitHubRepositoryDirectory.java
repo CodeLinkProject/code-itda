@@ -1,7 +1,5 @@
 package com.codeitda.github.repository;
 
-import com.codeitda.github.experiment.GitHubPublicClient;
-import com.codeitda.github.experiment.PublicCodeCollector;
 import com.codeitda.global.ApiException;
 import java.util.*;
 import org.springframework.http.HttpStatus;
@@ -24,7 +22,7 @@ public class GitHubRepositoryDirectory {
         }
         if(number(user,"id")!=account.githubUserId()) throw unavailable();
         String login=text(user,"login");
-        new PublicCodeCollector.Repository(login,"validation");
+        new RepositoryReference(login,"validation");
         var result=github.page("/users/{login}/repos?type=owner&sort=updated&direction=desc&per_page=30&page={page}",login,page);
         var repositories=result.items().stream()
             .filter(r->Boolean.FALSE.equals(r.get("private")) && !Boolean.TRUE.equals(r.get("disabled")))
@@ -32,7 +30,7 @@ public class GitHubRepositoryDirectory {
             .map(this::repository).toList();
         return new Page(login,page,page<100 && result.hasNext(),page==100 && result.hasNext(),repositories);
     }
-    public Repository validate(GitHubSelectionStore.Account account,PublicCodeCollector.Repository reference,Long expectedRepositoryId) {
+    public Repository validate(GitHubSelectionStore.Account account,RepositoryReference reference,Long expectedRepositoryId) {
         var data=github.get("/repos/{owner}/{repo}",reference.owner(),reference.name());
         if(!Boolean.FALSE.equals(data.get("private")) || Boolean.TRUE.equals(data.get("disabled"))
             || number(object(data.get("owner")),"id")!=account.githubUserId()
@@ -41,7 +39,7 @@ public class GitHubRepositoryDirectory {
     }
     private Repository repository(Map<String,Object> value) {
         String owner=text(object(value.get("owner")),"login"),name=text(value,"name");
-        new PublicCodeCollector.Repository(owner,name);
+        new RepositoryReference(owner,name);
         String fullName=owner+"/"+name;
         return new Repository(number(value,"id"),owner,name,fullName,"https://github.com/"+fullName,
             optionalText(value,"description"),optionalText(value,"language"),Boolean.TRUE.equals(value.get("archived")),Boolean.TRUE.equals(value.get("fork")));

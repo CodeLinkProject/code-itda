@@ -47,7 +47,7 @@ export default function GitHubConnectionPanel({ token, onSignedOut }: { token: s
     {connection && (connection.connected ? <>
       <p className="mt-4 text-sm leading-7"><a href={connection.profileUrl ?? undefined} target="_blank" rel="noreferrer" className="font-bold text-emerald-800 underline">{connection.login}</a> 계정이 연결돼 있어요.</p>
       <p className="mt-2 text-sm text-slate-500">{connection.linkedAt && new Date(connection.linkedAt).toLocaleDateString('ko-KR')} 연결 · 다음부터 GitHub로 로그인할 수 있습니다.</p>
-      <Link to="/experiments/github-a" className="mt-4 inline-block font-semibold text-emerald-800 underline">공개 저장소 선택하고 MyCode 분석하기</Link>
+      <Link to="/mycode" className="mt-4 inline-block font-semibold text-emerald-800 underline">공개 저장소 선택하고 MyCode 분석하기</Link>
       <form className="mt-5 space-y-4 border-t border-slate-100 pt-5" onSubmit={e => { e.preventDefault(); void disconnect() }}>
         <p className="text-sm leading-6 text-slate-600">연결을 해제하면 모든 기기에서 로그아웃됩니다. 이후에는 서비스 이메일과 비밀번호로 로그인할 수 있어요.</p>
         <label className="block text-sm font-semibold">서비스 비밀번호 확인<input type="password" autoComplete="current-password" required maxLength={64} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-300 p-3" value={password} onChange={e => setPassword(e.target.value)} /></label>

@@ -1,6 +1,5 @@
 package com.codeitda.github.repository;
 
-import com.codeitda.github.experiment.*;
 import com.codeitda.github.oauth.*;
 import com.codeitda.auth.SessionService;
 import com.codeitda.global.ApiException;
@@ -37,10 +36,9 @@ class GitHubRepositoryIntegrationTests {
     @Autowired SessionService sessions;
     @Autowired JwtDecoder decoder;
     @MockitoBean GitHubPublicClient github;
-    @MockitoBean MyCodeExperimentService experiment;
+    @Autowired GitHubRepositoryService repositories;
     private static final String SAVED="/api/v1/members/me/github/repository-selections";
     private static final String DIRECTORY="/api/v1/members/me/github/repositories";
-    private static final String ANALYZE="/api/v1/experiments/github-a/analyze-saved";
     private static final String PASSWORD="StrongPassword123!";
     record User(long id,long githubId,String owner,String token) {}
     User user(boolean connect) throws Exception {
@@ -69,24 +67,6 @@ class GitHubRepositoryIntegrationTests {
     @Test void protectsEndpointsAndAllowsEmptyUnconnectedState() throws Exception {
         mvc.perform(get(SAVED)).andExpect(status().isUnauthorized());
         mvc.perform(get(DIRECTORY)).andExpect(status().isUnauthorized());
-        mvc.perform(post(ANALYZE).contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
-        User user=user(false);
-        mvc.perform(get(SAVED).header("Authorization","Bearer "+user.token())).andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.connected").value(false)).andExpect(jsonPath("$.data.repositories.length()").value(0));
-        mvc.perform(get(DIRECTORY).header("Authorization","Bearer "+user.token())).andExpect(status().isConflict());
-        mvc.perform(put(SAVED).header("Authorization","Bearer "+user.token()).contentType("application/json").content(body(user,"repo")))
-            .andExpect(status().isConflict());
-        save(user);
-        verifyNoInteractions(github);
-    }
-    @Test void listsOnlyConnectedOwnersPublicRepositoriesWithPaging() throws Exception {
-        User user=user(true);
-        when(github.get("/user/{id}",user.githubId())).thenReturn(Map.of("id",user.githubId(),"login",user.owner()));
-        when(github.page("/users/{login}/repos?type=owner&sort=updated&direction=desc&per_page=30&page={page}",user.owner(),1))
-            .thenReturn(new GitHubPublicClient.Page(List.of(metadata(user,10,"repo")),true));
-        mvc.perform(get(DIRECTORY).header("Authorization","Bearer "+user.token())).andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.repositories[0].repositoryId").value(10)).andExpect(jsonPath("$.data.hasNext").value(true));
-        mvc.perform(get(DIRECTORY).param("page","0").header("Authorization","Bearer "+user.token())).andExpect(status().isBadRequest());
     }
     @Test void savesTwoIdempotentlyAndKeepsMembersSeparate() throws Exception {
         User first=user(true),second=user(true);
@@ -114,28 +94,21 @@ class GitHubRepositoryIntegrationTests {
             .andExpect(status().isBadGateway());
         mvc.perform(get(SAVED).header("Authorization","Bearer "+user.token())).andExpect(jsonPath("$.data.repositories[0].name").value("old"));
     }
-    @Test void savedAnalysisRevalidatesRepositoryIdentityAndSkipsGithubForUnknownConcept() throws Exception {
-        User user=user(true);repository(user,30,"repo");save(user,"repo");
-        when(experiment.analyze(eq("DB-01-01-02"),anyList(),eq(true)))
-            .thenReturn(new MyCodeExperimentService.Result("DB-01-01-02","엔터티","KEYWORD_EVIDENCE",1,List.of()));
-        mvc.perform(post(ANALYZE).header("Authorization","Bearer "+user.token()).contentType("application/json")
-            .content("{\"conceptCode\":\"DB-01-01-02\",\"refresh\":true}"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data.conceptCode").value("DB-01-01-02"));
-        verify(experiment).analyze("DB-01-01-02",List.of(new PublicCodeCollector.Repository(user.owner(),"repo")),true);
-        clearInvocations(github,experiment);
-        mvc.perform(post(ANALYZE).header("Authorization","Bearer "+user.token()).contentType("application/json")
-            .content("{\"conceptCode\":\"DB-99-99-99\"}")).andExpect(status().isNotFound());
-        verifyNoInteractions(github,experiment);
-        when(github.get("/repos/{owner}/{repo}",user.owner(),"repo")).thenReturn(metadata(user,999,"repo"));
-        mvc.perform(post(ANALYZE).header("Authorization","Bearer "+user.token()).contentType("application/json")
-            .content("{\"conceptCode\":\"DB-01-01-02\"}")).andExpect(status().isConflict());
-        verifyNoInteractions(experiment);
+    @Test void savedReferenceRevalidatesRepositoryIdentityAndMemberOwnership() throws Exception {
+        User user = user(true);
+        User other = user(true);
+        repository(user, 30, "repo");
+        save(user, "repo");
+        assertEquals(user.owner() + "/repo", repositories.resolveSaved(user.id(), 30));
+        assertEquals(HttpStatus.NOT_FOUND,
+            assertThrows(ApiException.class, () -> repositories.resolveSaved(other.id(), 30)).status);
+        when(github.get("/repos/{owner}/{repo}", user.owner(), "repo")).thenReturn(metadata(user, 999, "repo"));
+        assertEquals(HttpStatus.CONFLICT,
+            assertThrows(ApiException.class, () -> repositories.resolveSaved(user.id(), 30)).status);
     }
     @Test void clearingAndUnlinkingRemoveSavedChoices() throws Exception {
         User user=user(true);repository(user,40,"repo");save(user,"repo");save(user);
         mvc.perform(get(SAVED).header("Authorization","Bearer "+user.token())).andExpect(jsonPath("$.data.repositories.length()").value(0));
-        mvc.perform(post(ANALYZE).header("Authorization","Bearer "+user.token()).contentType("application/json")
-            .content("{\"conceptCode\":\"DB-01-01-02\"}")).andExpect(status().isBadRequest());
         save(user,"repo");
         long identityId=jdbc.queryForObject("select id from github_identities where member_id=?",Long.class,user.id());
         identities.unlink(user.id(),PASSWORD);

@@ -1,7 +1,5 @@
 package com.codeitda.github.repository;
 
-import com.codeitda.github.experiment.GitHubPublicClient;
-import com.codeitda.github.experiment.PublicCodeCollector;
 import com.codeitda.global.ApiException;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -31,7 +29,7 @@ class GitHubRepositoryDirectoryTests {
         assertEquals(List.of(10L),result.repositories().stream().map(GitHubRepositoryDirectory.Repository::repositoryId).toList());
     }
     @Test void rejectsTransferredPrivateOrReusedRepositoryNames() {
-        var reference=new PublicCodeCollector.Repository("new-login","repo");
+        var reference=new RepositoryReference("new-login","repo");
         for(var data:List.of(repository(10,200,false),repository(10,100,true),repository(99,100,false))) {
             when(github.get("/repos/{owner}/{repo}","new-login","repo")).thenReturn(data);
             assertEquals("GITHUB_SELECTION_UNAVAILABLE",assertThrows(ApiException.class,()->directory.validate(account,reference,10L)).code);

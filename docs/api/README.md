@@ -1,8 +1,8 @@
 # 개발자 A API 명세
 
-현재 서버의 34개 동작(기본 기능 13개·A 실험 1개·GitHub OAuth 8개·저장소 선택 4개·이메일 6개·학습 설정 2개)을 [OpenAPI 3.0.3 JSON](openapi.json)으로 제공한다.
+현재 서버의 46개 동작을 [OpenAPI 3.0.3 JSON](openapi.json)으로 제공한다.
 Swagger Editor나 Postman에 파일을 가져와 요청·응답 구조를 확인할 수 있다.
-로컬 서버를 새 빌드로 실행하면 [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html)와 [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs)을 사용할 수 있다. 검토한 이 JSON을 빌드에 포함해 동일한 계약을 제공하며, 34개 동작이 실제 컨트롤러와 일치하는지 자동 검사한다. OpenAPI 3.0 모드로 nullable 필드의 의미를 보존한다.
+로컬 서버를 새 빌드로 실행하면 [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html)와 [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs)을 사용할 수 있다. 검토한 이 JSON을 빌드에 포함해 동일한 계약을 제공하며, 46개 동작이 실제 컨트롤러와 일치하는지 자동 검사한다. OpenAPI 3.0 모드로 nullable 필드의 의미를 보존한다.
 
 Swagger는 별도 외부 CDN 없이 로컬 자산으로 열고 외부 명세 검증기에 전송하지 않는다. Authorize에 입력한 토큰을 브라우저 저장소에 유지하지 않는다. `/auth/` POST에는 명세의 `X-CodeItda-Request: web`을 입력해야 한다. OAuth 승인과 쿠키 인증은 실제 프런트 흐름에서 검증한다.
 
@@ -124,6 +124,6 @@ Authorization: Bearer {accessToken}
 
 비밀번호 변경과 토큰 정책은 [회원·설정](../member-settings.md), 실패 제한은 [인증 보완](../auth-hardening.md)을 따른다.
 B의 퀴즈·복습 API는 명세에 추가하지 않았다. GitHub OAuth는 [설정·정책 명세](../github-oauth.md)를 따른다.
-A의 MyCode 실험은 [별도 명세](../mycode-experiment-a.md)를 따르며 최종 공통 계약은 아니다.
+MyCode V1 일곱 동작은 `/api/v1/mycode/` 아래에 있다. 분석 요청에는 공개 저장소 주소 또는 회원이 저장한 `savedRepositoryId`를 사용한다. 검색은 회원의 분석 ID와 공통 `DB-…` 개념 코드를 사용한다.
 연결 계정의 목록·선택 저장 정책과 오류는 [저장소 선택 명세](../github-repositories.md)를 따른다.
-이메일 인증·분실 비밀번호 재설정의 API 6개, 로컬 메일함·SMTP 설정과 오류 정책은 [이메일 명세](../account-mail.md)를 따른다. 학습 설정 API는 [A 독립 구현 명세](../independent-a-completion.md)를 따른다. OpenAPI는 총 34개 동작을 포함한다.
+이메일 인증·분실 비밀번호 재설정의 API 6개, 로컬 메일함·SMTP 설정과 오류 정책은 [이메일 명세](../account-mail.md)를 따른다. 학습 설정 API는 [A 독립 구현 명세](../independent-a-completion.md)를 따른다. OpenAPI는 총 46개 동작을 포함한다.

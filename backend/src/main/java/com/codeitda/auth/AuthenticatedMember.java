@@ -16,6 +16,6 @@ public final class AuthenticatedMember {
                 // A valid service member has a positive numeric subject.
             }
         }
-        throw new ApiException(HttpStatus.FORBIDDEN, "MEMBER_REQUIRED", "?? ???? ???? ???.");
+        throw new ApiException(HttpStatus.FORBIDDEN, "MEMBER_REQUIRED", "회원 계정으로 로그인해 주세요.");
     }
 }

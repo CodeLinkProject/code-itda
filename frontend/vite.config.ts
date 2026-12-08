@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../database/learning/db-concepts.json', import.meta.url))] },
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.CODEITDA_API_TARGET ?? 'http://127.0.0.1:8080',
     },
   },
 })

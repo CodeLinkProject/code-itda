@@ -1,4 +1,4 @@
-package com.codeitda.github.experiment;
+package com.codeitda.github.repository;
 
 import com.codeitda.global.ApiException;
 import org.junit.jupiter.api.Test;

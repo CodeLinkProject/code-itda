@@ -11,6 +11,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service @Transactional(readOnly = true)
 public class ConceptService {
+    public record SearchConcept(String code, String label, String description) {}
+    public List<SearchConcept> searchableConcepts() {
+        return subjects.list().stream().flatMap(subject -> concepts.findCurriculum(subject.subjectId()).stream())
+            .map(c -> new SearchConcept(c.getCode(), c.getTitle(), c.getSummary())).toList();
+    }
+    public SearchConcept searchableConcept(String code) {
+        var concept = concepts.findByCode(code).orElseThrow(() ->
+            new ApiException(HttpStatus.NOT_FOUND, "CONCEPT_NOT_FOUND", "개념을 찾을 수 없습니다."));
+        return new SearchConcept(concept.getCode(), concept.getTitle(), concept.getSummary());
+    }
+
     public record Basic(Long conceptId, String conceptCode, String title, Long unitId) {}
     public record Tile(Long conceptId, String conceptCode, String title, String summary, boolean completed) {}
     public record UnitView(Long unitId, String unitCode, String name, List<Tile> concepts) {}
