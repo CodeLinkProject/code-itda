@@ -57,7 +57,7 @@ final class MyCodeConcepts {
     }
 
     static AiProviders.Verdict mock(Example concept, CodeSearch.Chunk chunk) {
-        if (concept == null) return new AiProviders.Verdict(false, "직접 입력한 검색어에는 Mock 검증 규칙이 없습니다.", true);
+        if (concept == null) return new AiProviders.Verdict(false, "이 검색에는 적용할 수 있는 로컬 검증 규칙이 없습니다.", true);
         if (concept.evidence() == null) return new AiProviders.Verdict(false, concept.explanation(), true);
         String code = String.join("\n", Arrays.stream(chunk.code().split("\n"))
             .filter(line -> !line.stripLeading().matches("^(--|//|#|/\\*|\\*).*")).toList());
