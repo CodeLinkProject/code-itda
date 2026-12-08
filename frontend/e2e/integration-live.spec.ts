@@ -46,6 +46,8 @@ test('회원가입 → 개념 → 퀴즈·복습 → MyCode → 통계 → 로�
   const concepts = page.getByLabel('데이터베이스 개념')
   await expect(concepts).toHaveValue('DB-02-03-03')
   await expect(concepts.locator('option')).toHaveCount(31)
+  const includeDescription = page.getByRole('checkbox', { name: '개념 설명과 함께 검색' })
+  expect((await includeDescription.boundingBox())?.width).toBeLessThanOrEqual(22)
 
   await page.getByLabel('공개 GitHub URL').fill('spring-projects/spring-petclinic')
   await page.getByRole('button', { name: '브랜치 조회' }).click()

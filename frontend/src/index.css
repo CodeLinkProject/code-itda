@@ -48,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #14b8a6; outline-offs
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .field { display: block; font-size: 14px; color: #334155; font-weight: 600; margin-bottom: 10px; }
 .field input { margin-top: 10px; margin-bottom: 10px; }
-input { display: block; width: 100%; min-height: 50px; border: 1px solid #dce3e2; border-radius: 8px; padding: 12px 14px; color: #1e293b; background: #fff; outline: none; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+input:not([type=checkbox], [type=radio], [hidden]) { display: block; width: 100%; min-height: 50px; border: 1px solid #dce3e2; border-radius: 8px; padding: 12px 14px; color: #1e293b; background: #fff; outline: none; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
 input::placeholder { color: #89958f; font-size: 14px; font-weight: 400; }
 input:focus { border-color: #139b7f; box-shadow: 0 0 0 3px #139b7f18; }
 .password-field { position: relative; }
@@ -80,8 +80,8 @@ input:focus { border-color: #139b7f; box-shadow: 0 0 0 3px #139b7f18; }
 .profile-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .profile-heading h2 { font-size: 22px; font-weight: 700; margin-top: 8px; }
 .account-badge { font-size: 13px; color: #16785b; background: #eaf7ef; border-radius: 20px; padding: 7px 12px; white-space: nowrap; }
-dl { margin: 24px 0; }
-dl div { display: grid; grid-template-columns: 80px 1fr; gap: 16px; padding: 15px 0; border-bottom: 1px solid #eef2ef; font-size: 14px; }
+.profile-card dl { margin: 24px 0; }
+.profile-card dl div { display: grid; grid-template-columns: 80px 1fr; gap: 16px; padding: 15px 0; border-bottom: 1px solid #eef2ef; font-size: 14px; }
 dt { color: #64748b; } dd { margin: 0; overflow-wrap: anywhere; }
 .secondary-button { background: #fff; border: 1px solid #a8c9b6; color: #267352; padding: 12px 16px; border-radius: 8px; font-size: 14px; }
 .account-note { color: #64748b; font-size: 14px; line-height: 1.8; margin-top: 24px; }

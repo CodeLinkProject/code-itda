@@ -64,7 +64,7 @@
   color: #182b2a;
 }
 .mc-panel textarea { resize: vertical; }
-.mc-page input[type=checkbox] { accent-color: #00685d; }
+.mc-page input[type=checkbox] { flex: none; inline-size: 18px; block-size: 18px; accent-color: #00685d; }
 .mc-check { display: flex; align-items: center; gap: 6px; }
 .mc-page .mc-primary { color: #fff; background: #00685d; }
 .mc-primary:hover:not(:disabled) { background: #09584f; }
@@ -86,7 +86,7 @@
 .mc-view { margin-top: 14px; }
 .mc-match { margin-top: 12px; border: 1px solid #d2dfdc; border-radius: 8px; overflow: hidden; }
 .mc-match header, .mc-verdict { padding: 10px 12px; }
-.mc-match a { color: #00685d; font-weight: 650; }
+.mc-match a { color: #00685d; font: 600 .82rem/1.5 ui-monospace, Consolas, monospace; }
 .mc-match header div { overflow-wrap: anywhere; min-width: 0; }
 .mc-score { white-space: nowrap; color: #184f49; }
 .mc-match pre {
