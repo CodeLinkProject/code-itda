@@ -36,6 +36,11 @@ $releaseFiles=@(
     'deployment/environment.example', 'deployment/nginx.conf.example',
     'docs/deployment.md', 'docs/primary-key-alignment.md', 'docs/api/openapi.json'
 )
+$unpackagedSql = @(git -C $projectRoot ls-files -- database | Where-Object {
+    $_ -like '*.sql' -and $_ -notlike 'database/verification/*' -and $_ -notin $releaseFiles
+})
+if($LASTEXITCODE -ne 0){throw 'Cannot list versioned database files.'}
+if($unpackagedSql.Count){throw "Add versioned SQL to the release manifest: $($unpackagedSql -join ', ')"}
 foreach($file in $releaseFiles){
     $target=Join-Path $releaseDirectory $file
     New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null

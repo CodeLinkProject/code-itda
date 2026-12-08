@@ -163,3 +163,33 @@ MYCODE_AI_DAILY_CALL_LIMIT=500
 | 검증과 복구 | 루프백·공개 HTTPS health, SPA 진입, OAuth 상태와 manifest를 확인한다. 공개 검증에 실패하면 이전 current 링크를 복구하고 재시작 후 확인한다. DB가 변경된 경우 현재 스키마와 이전 JAR의 호환성을 별도 확인한다. 배포 SHA와 결과를 Actions에 기록한다. |
 
 [GitHub 환경 보호](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) · [AWS OIDC 연동](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [Systems Manager 인스턴스 권한](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html)
+
+### CI/CD 구성 및 운영 등록
+
+CI 워크플로는 .github/workflows/cicd.yml이고 AWS 리소스 정의는 deployment/cicd-aws.yml이다. 저장소의 PRODUCTION_DEPLOY_ENABLED 변수를 true로 설정하기 전까지는 테스트 및 산출물 생성까지만 실행된다. main 브랜치 PR 검사에서 test-and-build와 deployer-tests를 필수 조건으로 지정한다. workflow_dispatch도 최신 main에서 같은 테스트를 거친다.
+
+1. AWS IAM의 Identity providers에 token.actions.githubusercontent.com이 있는지 확인한다. 없다면 OpenID Connect 공급자로 https://token.actions.githubusercontent.com을 등록하고 Audience에 sts.amazonaws.com을 지정한다. 저장소의 OIDC subject가 불변 owner/repository ID 형식으로 설정된 경우 GitHub 문서에 맞춰 아래 스택의 GitHubOidcSubject 값을 바꾼다. 기본값은 repo:CodeLinkProject/code-itda:environment:production이다. [GitHub AWS OIDC 설정](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+2. ap-southeast-2에서 아래 스택을 생성한다. EC2에 기존 프로필이 있으면 기존 권한을 보존할 방법을 먼저 검토한다. 현재 EC2는 IMDS 조회에서 프로필이 없는 상태로 확인했다.
+
+~~~bash
+aws cloudformation deploy --region ap-southeast-2 --stack-name codeitda-cicd \
+  --template-file deployment/cicd-aws.yml --capabilities CAPABILITY_IAM \
+  --parameter-overrides InstanceId=i-08101664b5a410607
+aws cloudformation describe-stacks --region ap-southeast-2 --stack-name codeitda-cicd \
+  --query 'Stacks[0].Outputs' --output table
+aws ec2 associate-iam-instance-profile --region ap-southeast-2 \
+  --instance-id i-08101664b5a410607 --iam-instance-profile Name=<Ec2InstanceProfile>
+aws ssm describe-instance-information --region ap-southeast-2 \
+  --filters Key=InstanceIds,Values=i-08101664b5a410607 \
+  --query 'InstanceInformationList[].{Id:InstanceId,Ping:PingStatus,Agent:AgentVersion}'
+~~~
+
+3. EC2에 검토한 deployment/deploy-release.py를 복사한 뒤 sudo install -o root -g root -m 0755 deploy-release.py /usr/local/sbin/codeitda-deploy-release로 설치한다. SSM의 고정 Command 문서는 지정 S3 산출물을 다운로드하고 이 스크립트만 실행한다.
+4. GitHub Settings → Environments에서 production을 만든다. Deployment branches에서 Selected branches and tags로 제한하고 브랜치 main만 등록한다. 저장소 플랜이 지원하면 처음에는 required reviewers를 사용한다. 환경 Variables에 AWS_DEPLOY_ROLE_ARN, RELEASE_BUCKET, EC2_INSTANCE_ID를 각각 스택의 DeployRoleArn, ReleaseBucketName, 운영 인스턴스 ID로 등록한다. 저장소 수준 Settings → Secrets and variables → Actions → Variables에는 모든 설정을 확인한 뒤 PRODUCTION_DEPLOY_ENABLED=true를 등록한다. [GitHub 환경 설정](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+5. CI/CD PR의 두 검사가 통과한 뒤 main에 반영한다. 첫 실행에서 같은 워크플로의 산출물 SHA, SSM command ID, EC2의 활성 REVISION 및 HTTPS health를 확인한다. 실패 리허설은 격리 경로의 이전 정상 릴리스와 의도적으로 실패하는 후보를 사용해 기존 링크 복구와 재시작을 먼저 확인한다.
+
+### DB 변경과 롤백
+
+자동 배포기는 현재 릴리스와 후보 ZIP의 DB SQL 전체를 비교한다. 줄바꿈만 정규화한다. 파일 추가·삭제·내용 변경이 있으면 current 링크를 바꾸기 전에 배포가 실패한다. 빌드 단계도 릴리스에 누락된 추적 SQL이 있는지 검사한다. DB 변경이 필요한 릴리스는 별도 유지보수 승인을 받은 뒤 기존 codeitda-backup을 실행하고 복구 가능 여부를 확인한다. 그 후 승인된 SQL을 수동 적용하고 같은 릴리스를 기존 수동 절차로 활성화한다. 새 릴리스의 DB 기준점이 활성화되면 다음 호환 릴리스부터 자동 배포를 재개한다.
+
+자동 배포는 새 경로에만 압축을 풀고 해시·리비전·스키마를 확인한 후 current 링크를 원자적으로 교체한다. codeitda 재시작과 루프백·공개 HTTPS health, 공개 index 확인이 실패하면 이전 링크로 복구하고 동일 검사를 다시 실행한다. 운영 환경 파일, Nginx 설정, 인증서, DB 및 백업 서비스는 작업 대상에서 제외한다. 실패 기록은 SSM 명령 상태와 Actions 로그에 남는다.
