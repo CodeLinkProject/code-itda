@@ -217,14 +217,14 @@ function AppRoutes() {
       <Route index element={<LearningHomePage />} />
       <Route path="/quiz" element={<Navigate to="/" replace />} />
       <Route path="/quiz/:sessionId" element={<QuizPage />} />
-      <Route path="/quiz/:sessionId/explanations/:position" element={<QuizExplanationPage myCodeHref={({ conceptCode }) => '/mycode?conceptCode=' + encodeURIComponent(conceptCode)} />} />
+      <Route path="/quiz/:sessionId/explanations/:position" element={session && <QuizExplanationPage token={session.token} memberId={session.member.memberId} />} />
       <Route path="/quiz/:sessionId/result" element={<QuizResultPage />} />
       <Route path="/reviews" element={<LearningReviewsPage />} />
       <Route path="/concepts" element={session && <ConceptsPage token={session.token} />} />
-      <Route path="/concepts/:conceptId" element={session && <ConceptDetailPage token={session.token} />} />
+      <Route path="/concepts/:conceptId" element={session && <ConceptDetailPage token={session.token} memberId={session.member.memberId} />} />
       <Route path="/statistics" element={session && <StatisticsPage token={session.token} />} />
-      <Route path="/settings" element={session && <SettingsPage token={session.token} member={session.member} onMemberChange={updateMember} onSignedOut={signedOut} />} />
-      <Route path="/mycode" element={session && <MyCodePage token={session.token} />} />
+      <Route path="/settings" element={session && <SettingsPage token={session.token} member={session.member} onMemberChange={updateMember} onSignedOut={signedOut} onLogout={logout} />} />
+      <Route path="/mycode" element={session && <MyCodePage token={session.token} memberId={session.member.memberId} />} />
     </Route>
     <Route path="/auth/github/result" element={<GitHubOAuthResultPage signedIn={session !== null} />} />
     <Route path="/auth/github/register" element={<GitHubRegistrationPage onSession={(result, member) => acceptSession({ token: result.accessToken, member, expiresAt: Date.now() + result.expiresIn * 1000 })} />} />

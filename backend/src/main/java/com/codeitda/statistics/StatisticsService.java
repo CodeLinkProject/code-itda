@@ -20,7 +20,10 @@ public class StatisticsService {
     public record Area(long areaId, String name, Progress progress, List<Unit> units) {}
     public record Day(LocalDate date, int completedConcepts) {}
     public record Mistakes(String conceptCode, String title, long count) {}
-    public record Quiz(long answered, long correct, Integer accuracy, int dueReviews, List<Mistakes> mistakes) {}
+    public record ConceptAttempts(String conceptCode, String title, long answered, long incorrect) {}
+    public record UnitAttempts(String unitCode, String name, long answered, long incorrect) {}
+    public record Quiz(long answered, long correct, Integer accuracy, int dueReviews, List<Mistakes> mistakes,
+                       List<ConceptAttempts> conceptAttempts, List<UnitAttempts> unitAttempts) {}
     public record View(long subjectId, String subjectName, String timeZone, LocalDate from, LocalDate to,
                        Progress progress, List<Area> areas, int periodCompletedConcepts,
                        long activeDays, long inactiveDays, List<Day> days, Quiz quiz) {}
@@ -94,6 +97,29 @@ public class StatisticsService {
             .map(count -> new Mistakes(count.conceptCode(), titles.getOrDefault(count.conceptCode(), count.conceptCode()), count.total()))
             .sorted(Comparator.comparingLong(Mistakes::count).reversed().thenComparing(Mistakes::conceptCode)).limit(5).toList();
         Integer accuracy = answered == 0 ? null : (int) Math.round(correct * 100.0 / answered);
-        return new Quiz(answered, correct, accuracy, learning.reviewOverview(memberId).dueCount(), mistakes);
+        Map<String, long[]> totals = new HashMap<>();
+        counts.forEach(count -> {
+            long[] values = totals.computeIfAbsent(count.conceptCode(), ignored -> new long[2]);
+            values[0] += count.total();
+            if (!count.correct()) values[1] += count.total();
+        });
+        var conceptAttempts = map.areas().stream().flatMap(area -> area.units().stream())
+            .flatMap(unit -> unit.concepts().stream())
+            .filter(concept -> totals.containsKey(concept.conceptCode()))
+            .map(concept -> {
+                var values = totals.get(concept.conceptCode());
+                return new ConceptAttempts(concept.conceptCode(), concept.title(), values[0], values[1]);
+            }).toList();
+        var unitAttempts = map.areas().stream().flatMap(area -> area.units().stream())
+            .map(unit -> {
+                long total = 0, wrong = 0;
+                for (var concept : unit.concepts()) {
+                    var values = totals.get(concept.conceptCode());
+                    if (values != null) { total += values[0]; wrong += values[1]; }
+                }
+                return new UnitAttempts(unit.unitCode(), unit.name(), total, wrong);
+            }).toList();
+        return new Quiz(answered, correct, accuracy, learning.reviewOverview(memberId).dueCount(), mistakes,
+            conceptAttempts, unitAttempts);
     }
 }

@@ -12,6 +12,44 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AiProvidersTest {
+    @Test void batchVerificationValidatesEveryCandidateAndPreservesOrder() throws Exception {
+        var json = new ObjectMapper();
+        var content = new AtomicReference<>("{\"results\":[{\"id\":2,\"relevant\":false,\"uncertain\":true,\"explanation\":\"uncertain\"},{\"id\":1,\"relevant\":true,\"uncertain\":false,\"explanation\":\"valid\"}]}");
+        var payload = new AtomicReference<JsonNode>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            payload.set(json.readTree(exchange.getRequestBody().readAllBytes()));
+            var reply = json.createObjectNode();
+            reply.putArray("choices").addObject().put("finish_reason", "stop").putObject("message").put("content", content.get());
+            byte[] bytes = json.writeValueAsBytes(reply);
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var response = exchange.getResponseBody()) { response.write(bytes); }
+        });
+        server.start();
+        try {
+            var store = mock(MyCodeStore.class);
+            when(store.reserveAiCall(80)).thenReturn(true);
+            var ai = new AiProviders(store, "dummy", "emb-test", "llm-test", 80,
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            var verdicts = ai.verifyBatch("JOIN", java.util.List.of("first", "second"), true);
+            assertTrue(verdicts.get(0).relevant());
+            assertTrue(verdicts.get(1).uncertain());
+            var input = json.readTree(payload.get().path("messages").path(1).path("content").asString());
+            assertEquals("first", input.path("candidates").path(0).path("source").asString());
+            for (String invalid : java.util.List.of(
+                    "{\"results\":[{\"id\":1,\"relevant\":true,\"uncertain\":false,\"explanation\":\"ok\"}]}",
+                    "{\"results\":[{\"id\":1,\"relevant\":true,\"uncertain\":false,\"explanation\":\"ok\"},{\"id\":1,\"relevant\":true,\"uncertain\":false,\"explanation\":\"ok\"}]}",
+                    "{\"results\":[{\"id\":1,\"relevant\":true,\"uncertain\":false,\"explanation\":\"ok\"},{\"id\":3,\"relevant\":true,\"uncertain\":false,\"explanation\":\"ok\"}]}",
+                    "{\"results\":[{\"id\":1,\"relevant\":\"true\",\"uncertain\":false,\"explanation\":\"ok\"},{\"id\":2,\"relevant\":true,\"uncertain\":false,\"explanation\":\"ok\"}]}")) {
+                content.set(invalid);
+                assertEquals("AI_INVALID_RESPONSE", assertThrows(MyCodeProblem.class,
+                    () -> ai.verifyBatch("JOIN", java.util.List.of("first", "second"), true)).code());
+            }
+            assertThrows(IllegalArgumentException.class, () -> ai.verifyBatch("JOIN", java.util.List.of("first"), false));
+            assertEquals("AI_INPUT_REJECTED", assertThrows(MyCodeProblem.class,
+                () -> ai.verifyBatch("JOIN", java.util.List.of("api_key = 'placeholder-secret'"), true)).code());
+        } finally { server.stop(0); }
+    }
     @Test void externalContractUsesConsentQuotaAndValidatedJson() throws Exception {
         var calls = new AtomicInteger();
         var payload = new AtomicReference<JsonNode>();

@@ -8,7 +8,9 @@ export type Statistics = {
   periodCompletedConcepts: number; activeDays: number; inactiveDays: number
   days: { date: string; completedConcepts: number }[]
   quiz?: { answered: number; correct: number; accuracy: number | null; dueReviews: number;
-    mistakes: { conceptCode: string; title: string; count: number }[] } | null
+    mistakes: { conceptCode: string; title: string; count: number }[]
+    conceptAttempts: { conceptCode: string; title: string; answered: number; incorrect: number }[]
+    unitAttempts: { unitCode: string; name: string; answered: number; incorrect: number }[] } | null
 }
 export const loadStatistics = (subjectId: number, token: string, from: string, to: string, signal?: AbortSignal) =>
   request<Statistics>(`/statistics/subjects/${subjectId}?from=${from}&to=${to}`, {

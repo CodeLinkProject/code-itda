@@ -1,21 +1,22 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ApiError, changePassword } from '../api/auth'
 import type { Member } from '../api/auth'
 import { updateNickname } from '../api/member'
 import GitHubConnectionPanel from '../components/GitHubConnectionPanel'
 import { EmailVerificationPanel } from './AccountMailPages'
-import LearningSettingsPanel from '../components/LearningSettingsPanel'
 import PwaPanel from '../components/PwaPanel'
+import { hasMyCodeConsent, saveMyCodeConsent } from '../components/myCodeConsent'
 
 type Props = {
   token: string; member: Member
   onMemberChange: (member: Member) => void
   onSignedOut: (message: string) => void
+  onLogout: () => Promise<void>
 }
 
-export default function SettingsPage({ token, member, onMemberChange, onSignedOut }: Props) {
+export default function SettingsPage({ token, member, onMemberChange, onSignedOut, onLogout }: Props) {
   const navigate = useNavigate()
   const [nickname, setNickname] = useState(member.nickname)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -26,6 +27,10 @@ export default function SettingsPage({ token, member, onMemberChange, onSignedOu
   const [profileMessage, setProfileMessage] = useState('')
   const [profileError, setProfileError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [myCodeConsent, setMyCodeConsent] = useState(() => hasMyCodeConsent(member.memberId))
+  const [myCodeError, setMyCodeError] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
 
   function handleExpired(cause: unknown) {
     if (cause instanceof ApiError && cause.status === 401) {
@@ -73,8 +78,16 @@ export default function SettingsPage({ token, member, onMemberChange, onSignedOu
   return <div className="mx-auto max-w-4xl px-5 py-7 pb-16 sm:px-8">
     <header className="mb-8"><p className="text-xs font-bold tracking-widest text-emerald-700">MY ACCOUNT</p><h1 className="mt-3 text-3xl font-extrabold">계정 설정</h1><p className="mt-3 leading-7 text-slate-600">내 정보를 확인하고 닉네임과 비밀번호를 관리하세요.</p></header>
     <section aria-labelledby="account-title" className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-      <Link to="/account" className="float-right text-sm font-semibold text-emerald-800">내 계정 · 로그아웃</Link>
+      <button type="button" className="float-right text-sm font-semibold text-emerald-800 disabled:opacity-50" disabled={loggingOut} onClick={async () => {
+        if (loggingOut) return
+        setLoggingOut(true)
+        setLogoutError('')
+        try { await onLogout() }
+        catch (cause) { setLogoutError(cause instanceof Error ? cause.message : '로그아웃에 실패했습니다.') }
+        finally { setLoggingOut(false) }
+      }}>{loggingOut ? '로그아웃 중…' : '로그아웃'}</button>
       <h2 id="account-title" className="text-xl font-bold">계정 정보</h2><dl className="mt-5 space-y-4 text-sm"><div><dt className="text-slate-500">이메일</dt><dd className="mt-1 break-all font-semibold">{member.email}</dd></div><div><dt className="text-slate-500">가입일</dt><dd className="mt-1 font-semibold">{new Date(member.createdAt).toLocaleDateString('ko-KR')}</dd></div></dl>
+      {logoutError && <p role="alert" className="mt-4 text-sm text-red-700">{logoutError}</p>}
     </section>
     <section aria-labelledby="nickname-title" className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
       <h2 id="nickname-title" className="text-xl font-bold">닉네임 수정</h2>
@@ -97,7 +110,18 @@ export default function SettingsPage({ token, member, onMemberChange, onSignedOu
         <div><button className={buttonClass} type="submit">{busy === 'password' ? '변경 중…' : '비밀번호 변경 후 다시 로그인'}</button></div>
       </fieldset></form>
     </section>
-    <LearningSettingsPanel token={token} />
+    <section aria-labelledby="mycode-settings-title" className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+      <h2 id="mycode-settings-title" className="text-xl font-bold">MyCode 설정</h2>
+      <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-slate-700">
+        <input type="checkbox" checked={myCodeConsent} onChange={event => {
+          try { saveMyCodeConsent(member.memberId, event.target.checked); setMyCodeConsent(event.target.checked); setMyCodeError('') }
+          catch { setMyCodeError('설정을 저장하지 못했습니다. 브라우저 저장소를 확인해주세요.') }
+        }} />
+        분석과 검색에 필요한 공개 코드 조각과 검색어를 OpenAI로 전송하는 데 동의합니다.
+      </label>
+      <p className="mt-2 text-sm text-slate-500">이 동의는 현재 브라우저에 저장되며 언제든 해제할 수 있습니다.</p>
+      {myCodeError && <p role="alert" className="mt-2 text-sm text-red-700">{myCodeError}</p>}
+    </section>
     <EmailVerificationPanel token={token} onSignedOut={onSignedOut} />
     <GitHubConnectionPanel token={token} onSignedOut={onSignedOut} />
     <PwaPanel />

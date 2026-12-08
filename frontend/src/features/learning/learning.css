@@ -31,7 +31,6 @@
 .learning-main { padding: 33px 0 18px; }
 .learning-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.18rem; font-weight: 820; letter-spacing: -.05em; }
 .learning-brand > span { display: grid; place-items: center; width: 34px; height: 34px; background: var(--teal); color: #fff; border-radius: 11px; }
-.learning-utility { font-size: .75rem; font-weight: 670; padding: 5px 10px; border-radius: 24px; color: var(--teal); background: var(--soft); }
 
 .learning-nav {
   position: fixed;

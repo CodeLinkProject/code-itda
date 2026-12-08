@@ -27,7 +27,6 @@ export function LearningLayout() {
             <span><LearningIcon name="book" size={20} /></span>
             코드잇다
           </Link>
-          <Link className="learning-utility" to="/mycode">MyCode</Link>
         </div>
       </header>
       <main id="learning-main" className="learning-main" tabIndex={-1}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { completeConcept, listSubjects, loadConcept, loadMap } from '../api/concepts'
 import type { ConceptDetail, ConceptMap, Subject } from '../api/concepts'
-import { useLearningSettings } from '../hooks/useLearningSettings'
+import { ConceptCodeSearch } from '../components/ConceptCodeSearch'
 
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : '학습 정보를 불러오지 못했습니다.'
 
@@ -11,9 +11,7 @@ export function ConceptsPage({ token }: { token: string }) {
   const [selected, setSelected] = useState<number | null>(null)
   const [map, setMap] = useState<ConceptMap | null>(null)
   const [query, setQuery] = useState('')
-  const settings = useLearningSettings(token)
-  const [chosenFilter, setFilter] = useState<'all' | 'remaining' | 'completed' | null>(null)
-  const filter = chosenFilter ?? settings?.conceptFilter ?? 'all'
+  const [filter, setFilter] = useState<'all' | 'remaining' | 'completed'>('all')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
@@ -73,7 +71,7 @@ export function ConceptsPage({ token }: { token: string }) {
   </div>
 }
 
-export function ConceptDetailPage({ token }: { token: string }) {
+export function ConceptDetailPage({ token, memberId }: { token: string; memberId: number }) {
   const { conceptId } = useParams()
   const id = Number(conceptId)
   const [detail, setDetail] = useState<ConceptDetail | null>(null)
@@ -112,7 +110,7 @@ export function ConceptDetailPage({ token }: { token: string }) {
         {detail.completedAt && <p className="mt-3 text-center text-sm text-emerald-700" role="status">{new Date(detail.completedAt).toLocaleString('ko-KR')}에 학습을 완료했어요.</p>}
         {completionError && <p className="mt-3 text-sm text-red-700" role="alert">{completionError}</p>}</footer>
       </article>
-      <section className="mt-6 rounded-2xl border border-emerald-200 bg-white p-6"><h2 className="text-lg font-bold">내 코드와 연결하기</h2><p className="mt-2 text-sm leading-7 text-slate-600">공개 저장소에서 이 개념이 쓰인 코드를 찾아보세요.</p><Link className="mt-4 inline-block rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white" to={'/mycode?conceptCode=' + encodeURIComponent(detail.conceptCode)}>MyCode에서 찾기</Link></section>
+      <section className="mt-6 rounded-2xl border border-emerald-200 bg-white p-6"><h2 className="text-lg font-bold">내 코드와 연결하기</h2><p className="mt-2 text-sm leading-7 text-slate-600">공개 저장소에서 이 개념이 쓰인 코드를 찾아보세요.</p><ConceptCodeSearch key={detail.conceptCode} token={token} memberId={memberId} conceptCode={detail.conceptCode} /></section>
       <p className="mt-6 text-sm leading-7 text-slate-500">학습 콘텐츠는 초안이며 검토 후 보완됩니다.</p>
       <details className="mt-4 text-sm text-slate-600"><summary className="cursor-pointer">학습 참고 문서</summary><div className="mt-3 flex flex-col gap-3"><a className="underline" href="https://dev.mysql.com/doc/refman/8.0/en/select.html" target="_blank" rel="noreferrer">MySQL 8.0 공식 문서</a><a className="underline" href="https://www.postgresql.org/docs/18/queries-table-expressions.html" target="_blank" rel="noreferrer">PostgreSQL 그룹화 문서</a><a className="underline" href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/SELECT.html" target="_blank" rel="noreferrer">Oracle SELECT·PIVOT 문서</a></div></details>
     </>}
