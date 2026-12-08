@@ -168,7 +168,7 @@ MYCODE_AI_DAILY_CALL_LIMIT=500
 
 CI 워크플로는 .github/workflows/cicd.yml이고 AWS 리소스 정의는 deployment/cicd-aws.yml이다. 저장소의 PRODUCTION_DEPLOY_ENABLED 변수를 true로 설정하기 전까지는 테스트 및 산출물 생성까지만 실행된다. main 브랜치 PR 검사에서 test-and-build와 deployer-tests를 필수 조건으로 지정한다. workflow_dispatch도 최신 main에서 같은 테스트를 거친다.
 
-1. AWS IAM의 Identity providers에 token.actions.githubusercontent.com이 있는지 확인한다. 없다면 OpenID Connect 공급자로 https://token.actions.githubusercontent.com을 등록하고 Audience에 sts.amazonaws.com을 지정한다. 저장소의 OIDC subject가 불변 owner/repository ID 형식으로 설정된 경우 GitHub 문서에 맞춰 아래 스택의 GitHubOidcSubject 값을 바꾼다. 기본값은 repo:CodeLinkProject/code-itda:environment:production이다. [GitHub AWS OIDC 설정](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+1. AWS IAM의 Identity providers에 token.actions.githubusercontent.com이 있는지 확인한다. 없다면 OpenID Connect 공급자로 https://token.actions.githubusercontent.com을 등록하고 Audience에 sts.amazonaws.com을 지정한다. 이 저장소는 2026년 11월 27일 생성되었으므로 스택은 불변 ID를 포함한 repo:CodeLinkProject@361970774/code-itda@1474455834:environment:production을 사용한다. [GitHub AWS OIDC 설정](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
 2. ap-southeast-2에서 아래 스택을 생성한다. EC2에 기존 프로필이 있으면 기존 권한을 보존할 방법을 먼저 검토한다. 현재 EC2는 IMDS 조회에서 프로필이 없는 상태로 확인했다.
 
 ~~~bash
