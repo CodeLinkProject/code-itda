@@ -95,7 +95,7 @@ Resources:
               runCommand:
                 - |
                   set -eu
-                  artifact="/var/lib/codeitda/incoming/${SSM_Revision:?}/${SSM_ArtifactDigest:?}/${SSM_ArtifactDigest}.bin"
+                  artifact="/var/lib/codeitda/incoming/${SSM_Revision:?}/${SSM_ArtifactDigest:?}"
                   trap 'rm -f -- "$artifact"' EXIT
                   /usr/local/sbin/codeitda-deploy-release "$artifact" "$SSM_Revision" "$SSM_ArtifactDigest"
 
