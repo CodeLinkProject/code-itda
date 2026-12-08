@@ -8,6 +8,10 @@ export default defineConfig({
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../database/learning/db-concepts.json', import.meta.url))] },
     proxy: {
+      '^/api/v1/mycode/analyses(?:/[0-9]+/reanalyze)?$': {
+        target: process.env.CODEITDA_API_TARGET ?? 'http://127.0.0.1:8080',
+        proxyTimeout: 930_000,
+      },
       '/api': process.env.CODEITDA_API_TARGET ?? 'http://127.0.0.1:8080',
     },
   },

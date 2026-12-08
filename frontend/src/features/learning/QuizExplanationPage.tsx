@@ -1,18 +1,19 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import concepts from '../../../../database/learning/db-concepts.json'
 import { useLearningApi } from './api'
 import { LearningApiError } from './errors'
 import { LearningIcon } from './LearningIcon'
 import { BackLink, LearningDate, LoadError, Loading, PageTitle, Progress, SourceBadge } from './LearningUi'
-import type { MyCodeContext } from './types'
+import { ConceptCodeSearch } from '../../components/ConceptCodeSearch'
 import { useResource } from './useResource'
 
 const conceptTitles: Record<string, string> = concepts
 
-export function QuizExplanationPage({ myCodeHref }: {
-  myCodeHref?: (context: MyCodeContext) => string | undefined
-}) {
+export function QuizExplanationPage({ token, memberId }: { token: string; memberId: number }) {
+  const [open, setOpen] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => { if (open) dialog.current?.showModal() }, [open])
   const learningApi = useLearningApi()
   const { sessionId = '', position = '' } = useParams()
   const [query] = useSearchParams()
@@ -38,7 +39,6 @@ export function QuizExplanationPage({ myCodeHref }: {
   const { answer, session } = state.data
   const mode = answer.correct ? 'correct' : 'incorrect'
   const conceptTitle = conceptTitles[answer.conceptCode] ?? answer.conceptCode
-  const href = myCodeHref?.({ conceptCode: answer.conceptCode, questionId: answer.question.questionId })
   const continueSession = !fromResult && session.status === 'ACTIVE'
 
   return (
@@ -80,11 +80,13 @@ export function QuizExplanationPage({ myCodeHref }: {
           <h2>{conceptTitle}</h2>
           <p className="concept-code">{answer.conceptCode}</p>
           <p>다음 복습 <LearningDate value={answer.nextReviewAt} /></p>
-          {href
-            ? <Link className="muted-link" to={href}>MyCode에서 관련 코드 보기 <LearningIcon name="link" size={16} /></Link>
-            : <p className="field-note">MyCode 연동 준비 중</p>}
+          <button type="button" className="muted-link" onClick={() => setOpen(true)}>MyCode에서 관련 코드 보기 <LearningIcon name="link" size={16} /></button>
         </div>
       </section>
+      {open && <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby="mycode-dialog-title" className="fixed inset-0 m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl backdrop:bg-black/50">
+        <div className="flex items-center justify-between gap-4"><h2 id="mycode-dialog-title" className="text-lg font-bold">내 코드에서 찾기</h2><button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border px-4 py-2">닫기</button></div>
+        <ConceptCodeSearch token={token} memberId={memberId} conceptCode={answer.conceptCode} autoSearch />
+      </dialog>}
       <Link className="learning-button primary wide" to={continueSession ? sessionUrl : resultUrl} replace={fromResult}>
         {continueSession ? '다음 문제' : '학습 결과 보기'} <LearningIcon name="arrow" size={19} />
       </Link>

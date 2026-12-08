@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router'
 import { ApiError, request } from '../api/auth'
 import type { SavedRepositories } from '../api/github-repositories'
 import GitHubRepositoryPicker from '../components/GitHubRepositoryPicker'
+import { hasMyCodeConsent } from '../components/myCodeConsent'
+import { Link } from 'react-router'
 import './MyCodePage.css'
 
 type Analysis = {
@@ -57,7 +59,7 @@ function MatchCard({ item, mock }: { item: Match; mock: boolean }) {
   )
 }
 
-export default function MyCodePage({ token }: { token: string }) {
+export default function MyCodePage({ token, memberId }: { token: string; memberId: number }) {
   const [query, setQuery] = useSearchParams()
   const [savedRepositories, setSavedRepositories] = useState<SavedRepositories['repositories']>([])
   const [savedRepositoryId, setSavedRepositoryId] = useState<number>()
@@ -81,7 +83,7 @@ export default function MyCodePage({ token }: { token: string }) {
   const [text, setText] = useState('')
   const [includeDescription, setIncludeDescription] = useState(true)
   const [external, setExternal] = useState(false)
-  const [consent, setConsent] = useState(false)
+  const consent = hasMyCodeConsent(memberId)
   const [analyses, setAnalyses] = useState<Analysis[]>([])
   const [selected, setSelected] = useState<number[]>([])
   const [result, setResult] = useState<Result | null>(null)
@@ -125,7 +127,6 @@ export default function MyCodePage({ token }: { token: string }) {
 
   function changeMode(real: boolean) {
     setExternal(real)
-    setConsent(false)
     setSelected([])
     reset()
   }
@@ -171,6 +172,7 @@ export default function MyCodePage({ token }: { token: string }) {
   }
 
   async function analyze(existing?: Analysis) {
+    if (external && !hasMyCodeConsent(memberId)) { setError('설정의 MyCode 설정에서 OpenAI 전송에 동의해주세요.'); return }
     setError(''); setNotice('')
     setBusy('analysis')
     try {
@@ -189,6 +191,7 @@ export default function MyCodePage({ token }: { token: string }) {
   }
 
   async function search() {
+    if (external && !hasMyCodeConsent(memberId)) { setError('설정의 MyCode 설정에서 OpenAI 전송에 동의해주세요.'); return }
     reset()
     setBusy('search')
     try {
@@ -213,8 +216,7 @@ export default function MyCodePage({ token }: { token: string }) {
         ? '실제 AI · 임베딩 검색과 관련성 검증에 OpenAI를 사용합니다.'
         : '로컬 검색은 토큰 해시와 기존 개념 검증 규칙을 사용합니다.'}
       </p>
-      {external && <label className="mc-consent"><input type="checkbox" checked={consent} disabled={!!busy}
-        onChange={event => setConsent(event.target.checked)} /> 분석과 검색에 필요한 공개 코드 조각과 검색어를 OpenAI로 전송하는 데 동의합니다.</label>}
+      {external && !consent && <p className="mc-consent">실제 AI를 사용하려면 <Link to="/settings">설정의 MyCode 설정</Link>에서 OpenAI 전송에 동의해주세요.</p>}
       {error && <p className="mc-alert" role="alert">{error} {loginRequired && <>세션이 만료됐다면 새로고침해 주세요.</>}</p>}
       <p className="mc-status" role="status">{busy === 'analysis' ? '저장소 수집 및 코드 분석 중…'
         : busy === 'search' ? '관련 코드 검색 및 검증 중…'

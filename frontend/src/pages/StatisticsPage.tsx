@@ -53,6 +53,10 @@ export default function StatisticsPage({ token }: { token: string }) {
   const data = current?.data
   const error = subjectError || current?.error
   const shades = ['bg-slate-100', 'bg-emerald-200', 'bg-emerald-400', 'bg-emerald-600', 'bg-emerald-800']
+  const weakUnits = (data?.quiz?.unitAttempts ?? []).filter(item => item.answered > 0 && item.incorrect > 0)
+    .sort((a, b) => b.incorrect / b.answered - a.incorrect / a.answered || b.incorrect - a.incorrect || a.unitCode.localeCompare(b.unitCode)).slice(0, 3)
+  const weakConcepts = (data?.quiz?.conceptAttempts ?? []).filter(item => item.answered > 0 && item.incorrect > 0)
+    .sort((a, b) => b.incorrect / b.answered - a.incorrect / a.answered || b.incorrect - a.incorrect || a.conceptCode.localeCompare(b.conceptCode)).slice(0, 5)
   function refresh() { setTo(todayInSeoul()); setAttempt(value => value + 1) }
   return <div className="mx-auto max-w-6xl px-5 py-7 pb-16 sm:px-8">
     <header className="mb-8"><p className="text-xs font-bold tracking-widest text-emerald-700">MY LEARNING</p><h1 className="mt-3 text-3xl font-extrabold">쌓여가는 나의 학습</h1><p className="mt-3 leading-7 text-slate-600">완료한 개념과 날짜별 학습 기록을 확인해보세요.</p></header>
@@ -69,18 +73,21 @@ export default function StatisticsPage({ token }: { token: string }) {
         {data.progress.completedConcepts === 0 && <p className="mt-4 text-sm text-slate-600">아직 완료한 개념이 없어요. <Link className="font-bold text-emerald-700 underline" to="/concepts">첫 개념 학습하기</Link></p>}
       </section>
       {data.quiz && <section aria-labelledby="quiz-progress-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 id="quiz-progress-title">문제풀이 통계</h2>
-        <dl className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div><dt>풀이</dt><dd>{data.quiz.answered}문제</dd></div>
-          <div><dt>정답</dt><dd>{data.quiz.correct}문제</dd></div>
-          <div><dt>정답률</dt><dd>{data.quiz.accuracy === null ? '—' : data.quiz.accuracy + '%'}</dd></div>
-          <div><dt><Link className="underline" to="/reviews">지금 복습</Link></dt><dd>{data.quiz.dueReviews}문제</dd></div>
-        </dl>
-        {data.quiz.mistakes.length > 0 && <>
-          <h3>오답이 많은 개념</h3>
-          <ul className="mt-2 space-y-2">{data.quiz.mistakes.map(item =>
-            <li key={item.conceptCode}>{item.title} · {item.count}회</li>)}</ul>
-        </>}
+        <h2 id="quiz-progress-title" className="text-xl font-bold">문제풀이 통계</h2>
+        {data.quiz.answered === 0 ? <p className="mt-5 text-sm text-slate-600">선택한 기간에 풀이 기록이 없어요.</p> : <div className="mt-5 flex flex-wrap items-center gap-6">
+          <div role="img" aria-label={`정답률 ${data.quiz.accuracy}%, 오답률 ${100 - (data.quiz.accuracy ?? 0)}%`} className="grid h-36 w-36 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#047857 ${data.quiz.correct / data.quiz.answered * 100}%, #fca5a5 0)` }}>
+            <div className="grid h-24 w-24 place-content-center rounded-full bg-white text-center"><strong className="text-3xl text-emerald-800">{data.quiz.accuracy}%</strong><span className="text-xs text-slate-500">정답률</span></div>
+          </div>
+          <dl className="space-y-2 text-sm"><div className="flex items-baseline gap-3"><dt className="text-emerald-800">● 정답률 {data.quiz.accuracy}%</dt><dd>{data.quiz.correct}문제</dd></div><div className="flex items-baseline gap-3"><dt className="text-red-500">● 오답률 {100 - (data.quiz.accuracy ?? 0)}%</dt><dd>{data.quiz.answered - data.quiz.correct}문제</dd></div><div className="text-slate-500"><dt className="inline">총 풀이 </dt><dd className="inline">{data.quiz.answered}문제</dd></div></dl>
+        </div>}
+        <h3 className="mt-7 text-lg font-bold">취약 단원 TOP 3 (오답률)</h3>
+        {weakUnits.length === 0 ? <p className="mt-3 text-sm text-slate-500">선택한 기간에 오답이 있는 단원이 없어요.</p> : <ul className="mt-4 space-y-4">{weakUnits.map(unit => <li key={unit.unitCode}>
+          <div className="flex flex-wrap justify-between gap-x-3 text-sm"><span className="font-semibold">{unit.name}</span><span>{Math.round(unit.incorrect / unit.answered * 100)}% <span className="text-slate-500">· {unit.answered}회 풀이</span></span></div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-rose-400" style={{ width: `${unit.incorrect / unit.answered * 100}%` }} /></div>
+        </li>)}</ul>}
+        <details className="group mt-6 border-t border-slate-100 pt-4"><summary className="flex cursor-pointer list-none items-center justify-between font-bold">취약 개념 TOP 5 <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></summary>
+          {weakConcepts.length === 0 ? <p className="mt-3 text-sm text-slate-500">선택한 기간에 오답이 있는 개념이 없어요.</p> : <ul className="mt-3 divide-y divide-slate-100">{weakConcepts.map(item => <li key={item.conceptCode} className="flex flex-wrap justify-between gap-x-3 py-3 text-sm"><span>{item.title}</span><span className="text-slate-600">{Math.round(item.incorrect / item.answered * 100)}% · 오답 {item.incorrect}회</span></li>)}</ul>}
+        </details>
       </section>}
       <section aria-labelledby="activity-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 id="activity-title" className="text-xl font-bold">개념 학습 잔디</h2><p className="mt-2 text-sm text-slate-500">{data.from} ~ {data.to} · 한국 시간 기준</p>
@@ -93,7 +100,7 @@ export default function StatisticsPage({ token }: { token: string }) {
         <p className="mt-4 text-sm leading-6 text-slate-500">개념을 처음 완료한 날에 1회 기록됩니다. 같은 개념을 다시 읽거나 완료해도 활동 수는 늘어나지 않습니다.</p>
         <details className="mt-5"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">날짜별 기록 보기</summary><div className="mt-3 max-h-64 overflow-auto"><table className="w-full text-left text-sm"><caption className="sr-only">날짜별 개념 최초 완료 수</caption><thead><tr><th scope="col" className="p-2">날짜 (한국 시간)</th><th scope="col" className="p-2">완료 개념 수</th></tr></thead><tbody>{[...data.days].reverse().map(day => <tr key={day.date} className="border-t border-slate-100"><th scope="row" className="p-2 font-normal">{day.date}</th><td className="p-2">{day.completedConcepts}개</td></tr>)}</tbody></table></div></details>
       </section>
-      <section aria-labelledby="areas-title"><h2 id="areas-title" className="mb-4 text-xl font-bold">영역·단원별 진행률</h2><div className="grid gap-5 md:grid-cols-2">{data.areas.map(area => <article key={area.areaId} className="rounded-2xl border border-slate-200 bg-white p-6"><h3 className="text-lg font-bold">{area.name}</h3><Meter progress={area.progress} label={area.name} /><ul className="mt-5 space-y-5 border-t border-slate-100 pt-5">{area.units.map(unit => <li key={unit.unitId}><h4 className="text-sm font-semibold">{unit.name}</h4><Meter progress={unit.progress} label={unit.name} /></li>)}</ul></article>)}</div></section>
+      <section aria-labelledby="areas-title" className="rounded-2xl border border-slate-200 bg-white p-6"><h2 id="areas-title" className="text-xl font-bold">단원별 학습 진행률</h2><ul className="mt-5 space-y-6">{data.areas.flatMap(area => area.units).map(unit => <li key={unit.unitId}><h3 className="text-sm font-semibold">{unit.name}</h3><Meter progress={unit.progress} label={unit.name} /></li>)}</ul></section>
     </>}
   </div>
 }

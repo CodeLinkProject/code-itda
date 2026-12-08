@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 @Service
 @ConditionalOnProperty(name = "mycode.enabled", havingValue = "true")
 public class MyCodeService {
-    private static final int TOP_K = 5;
     private static final int MAX_CHUNKS = 300;
     private static final int REPOSITORY_LIMIT = 10;
     private static final String GITHUB = "github";
@@ -39,6 +38,7 @@ public class MyCodeService {
     private final AiProviders ai;
     private final MyCodeStore store;
     private final int realChunkLimit;
+    private final int topK;
     private final Duration analysisTimeout;
     private final Semaphore analysisSlots;
     private final ReentrantLock[] analysisLocks = IntStream.range(0, 64)
@@ -47,16 +47,18 @@ public class MyCodeService {
     MyCodeService(GithubCollector github, AiProviders ai, MyCodeStore store,
                   @Value("${mycode.analysis.real-max-chunks:20}") int realChunkLimit,
                   @Value("${mycode.analysis.parallel:2}") int parallelAnalyses,
-                  @Value("${mycode.analysis.timeout-seconds:120}") int analysisTimeoutSeconds) {
+                  @Value("${mycode.analysis.timeout-seconds:120}") int analysisTimeoutSeconds,
+                  @Value("${mycode.search.top-k:5}") int topK) {
         this.github = github;
         this.ai = ai;
         this.store = store;
         if (realChunkLimit < 1 || realChunkLimit > MAX_CHUNKS || parallelAnalyses < 1 || parallelAnalyses > 8
                 || analysisTimeoutSeconds < 1 || analysisTimeoutSeconds > 1800
-                || analysisTimeoutSeconds < github.collectionTimeoutSeconds()) {
+                || analysisTimeoutSeconds < github.collectionTimeoutSeconds() || (topK != 3 && topK != 5)) {
             throw new IllegalArgumentException("Invalid MyCode analysis limits");
         }
         this.realChunkLimit = realChunkLimit;
+        this.topK = topK;
         this.analysisTimeout = Duration.ofSeconds(analysisTimeoutSeconds);
         this.analysisSlots = new Semaphore(parallelAnalyses);
     }
@@ -165,7 +167,7 @@ public class MyCodeService {
         String mode = external ? "real" : "mock";
         if (indexed.isEmpty()) return new SearchResult(List.of(), List.of(), List.of(), elapsed(start), model, mode);
         var keyword = CodeSearch.search(indexed.stream().map(Indexed::chunk).toList(), owner,
-            selected.stream().map(Analysis::repository).collect(java.util.stream.Collectors.toSet()), query, TOP_K, 0)
+            selected.stream().map(Analysis::repository).collect(java.util.stream.Collectors.toSet()), query, topK, 0)
             .stream().map(item -> new Match(excerpt(item.chunk()), item.score(), null)).toList();
 
         double[] queryVector = ai.embed(query, external, consent);
@@ -175,11 +177,16 @@ public class MyCodeService {
             .sorted(Comparator.comparingDouble(CodeSearch.Result::score).reversed()
                 .thenComparing(item -> item.chunk().repository()).thenComparing(item -> item.chunk().path())
                 .thenComparingInt(item -> item.chunk().startLine()))
-            .filter(item -> seen.add(item.chunk().hash())).limit(TOP_K).toList();
+            .filter(item -> seen.add(item.chunk().hash())).limit(topK).toList();
         List<Match> candidates = new ArrayList<>();
-        for (var item : ranked) {
+        List<AiProviders.Verdict> verdicts = List.of();
+        if (external && !ranked.isEmpty()) {
             checkDeadline(deadline);
-            var verdict = external ? ai.verify(query, item.chunk().code(), consent) : MyCodeConcepts.mock(concept, item.chunk());
+            verdicts = ai.verifyBatch(query, ranked.stream().map(item -> item.chunk().code()).toList(), consent);
+        }
+        for (int i = 0; i < ranked.size(); i++) {
+            var item = ranked.get(i);
+            var verdict = external ? verdicts.get(i) : MyCodeConcepts.mock(concept, item.chunk());
             candidates.add(new Match(excerpt(item.chunk()), item.score(), verdict));
         }
         var verified = candidates.stream().filter(item -> item.verdict().relevant() && !item.verdict().uncertain()).toList();
