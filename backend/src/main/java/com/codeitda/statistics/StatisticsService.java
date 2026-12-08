@@ -2,6 +2,8 @@ package com.codeitda.statistics;
 
 import com.codeitda.concept.ConceptService;
 import com.codeitda.global.ApiException;
+import com.codeitda.learning.LearningHistoryService;
+import com.codeitda.learning.LearningService;
 import jakarta.persistence.EntityManager;
 import java.time.*;
 import java.util.*;
@@ -17,15 +19,21 @@ public class StatisticsService {
     public record Unit(long unitId, String name, Progress progress) {}
     public record Area(long areaId, String name, Progress progress, List<Unit> units) {}
     public record Day(LocalDate date, int completedConcepts) {}
+    public record Mistakes(String conceptCode, String title, long count) {}
+    public record Quiz(long answered, long correct, Integer accuracy, int dueReviews, List<Mistakes> mistakes) {}
     public record View(long subjectId, String subjectName, String timeZone, LocalDate from, LocalDate to,
                        Progress progress, List<Area> areas, int periodCompletedConcepts,
-                       long activeDays, long inactiveDays, List<Day> days) {}
+                       long activeDays, long inactiveDays, List<Day> days, Quiz quiz) {}
     private final ConceptService concepts;
     private final EntityManager entityManager;
+    private final LearningHistoryService history;
+    private final LearningService learning;
 
-    public StatisticsService(ConceptService concepts, EntityManager entityManager) {
+    public StatisticsService(ConceptService concepts, EntityManager entityManager, LearningHistoryService history, LearningService learning) {
         this.concepts = concepts;
         this.entityManager = entityManager;
+        this.history = history;
+        this.learning = learning;
     }
 
     private Progress progress(long total, long completed) {
@@ -42,6 +50,8 @@ public class StatisticsService {
                 "오늘까지의 날짜를 최대 366일 범위로 선택해주세요.");
         }
         var map = concepts.map(subjectId, memberId);
+        Instant start = from.atStartOfDay(ZONE).toInstant();
+        Instant end = to.plusDays(1).atStartOfDay(ZONE).toInstant();
         var areas = map.areas().stream().map(a -> {
             var units = a.units().stream().map(u -> new Unit(u.unitId(), u.name(),
                 progress(u.concepts().size(), u.concepts().stream().filter(ConceptService.Tile::completed).count()))).toList();
@@ -59,8 +69,8 @@ public class StatisticsService {
               and r.completedAt >= :start and r.completedAt < :end
             """, Instant.class)
             .setParameter("memberId", memberId).setParameter("subjectId", subjectId)
-            .setParameter("start", from.atStartOfDay(ZONE).toInstant())
-            .setParameter("end", to.plusDays(1).atStartOfDay(ZONE).toInstant())
+            .setParameter("start", start)
+            .setParameter("end", end)
             .getResultList();
         Map<LocalDate, Integer> counts = new HashMap<>();
         timestamps.forEach(t -> counts.merge(t.atZone(ZONE).toLocalDate(), 1, Integer::sum));
@@ -68,6 +78,22 @@ public class StatisticsService {
         long activeDays = days.stream().filter(d -> d.completedConcepts() > 0).count();
         return new View(subjectId, map.name(), ZONE.getId(), from, to,
             progress(map.totalConcepts(), map.completedConcepts()), areas, timestamps.size(),
-            activeDays, days.size() - activeDays, days);
+            activeDays, days.size() - activeDays, days, quiz(map, memberId, start, end));
+    }
+
+    private Quiz quiz(ConceptService.MapView map, long memberId, Instant start, Instant end) {
+        if (!"DB".equals(map.subjectCode())) return null;
+        var counts = history.counts(memberId, map.subjectCode(), start, end);
+        long answered = counts.stream().mapToLong(LearningHistoryService.ConceptCount::total).sum();
+        long correct = counts.stream().filter(LearningHistoryService.ConceptCount::correct)
+            .mapToLong(LearningHistoryService.ConceptCount::total).sum();
+        var titles = new HashMap<String, String>();
+        map.areas().forEach(area -> area.units().forEach(unit ->
+            unit.concepts().forEach(concept -> titles.put(concept.conceptCode(), concept.title()))));
+        var mistakes = counts.stream().filter(count -> !count.correct())
+            .map(count -> new Mistakes(count.conceptCode(), titles.getOrDefault(count.conceptCode(), count.conceptCode()), count.total()))
+            .sorted(Comparator.comparingLong(Mistakes::count).reversed().thenComparing(Mistakes::conceptCode)).limit(5).toList();
+        Integer accuracy = answered == 0 ? null : (int) Math.round(correct * 100.0 / answered);
+        return new Quiz(answered, correct, accuracy, learning.reviewOverview(memberId).dueCount(), mistakes);
     }
 }

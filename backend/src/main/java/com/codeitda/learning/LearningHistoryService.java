@@ -25,6 +25,13 @@ public class LearningHistoryService {
                 row.getSource(), row.getNextReviewAt()));
     }
 
+    public java.util.List<ConceptCount> counts(long memberId, String subjectCode, Instant from, Instant to) {
+        return attempts.countByConcept(memberId, subjectCode, from, to).stream()
+            .map(row -> new ConceptCount(row.getConceptCode(), row.getCorrect(), row.getTotal())).toList();
+    }
+
+    public record ConceptCount(String conceptCode, boolean correct, long total) {}
+
     public record Attempt(
         long questionId, String conceptCode, Instant answeredAt, boolean correct, QuestionSource source, Instant nextReviewAt
     ) {

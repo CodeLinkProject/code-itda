@@ -3380,6 +3380,62 @@
             "items": {
               "$ref": "#/components/schemas/Day"
             }
+          },
+          "quiz": {
+            "type": "object",
+            "nullable": true,
+            "description": "선택한 날짜 범위의 DB 과목 풀이 집계와 현재 복습 가능 수",
+            "required": [
+              "answered",
+              "correct",
+              "accuracy",
+              "dueReviews",
+              "mistakes"
+            ],
+            "properties": {
+              "answered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "dueReviews": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "accuracy": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "nullable": true
+              },
+              "mistakes": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "conceptCode",
+                    "title",
+                    "count"
+                  ],
+                  "properties": {
+                    "conceptCode": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },

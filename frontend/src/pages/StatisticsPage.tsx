@@ -68,6 +68,20 @@ export default function StatisticsPage({ token }: { token: string }) {
         <Meter progress={data.progress} label={data.subjectName} />
         {data.progress.completedConcepts === 0 && <p className="mt-4 text-sm text-slate-600">아직 완료한 개념이 없어요. <Link className="font-bold text-emerald-700 underline" to="/concepts">첫 개념 학습하기</Link></p>}
       </section>
+      {data.quiz && <section aria-labelledby="quiz-progress-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 id="quiz-progress-title">문제풀이 통계</h2>
+        <dl className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div><dt>풀이</dt><dd>{data.quiz.answered}문제</dd></div>
+          <div><dt>정답</dt><dd>{data.quiz.correct}문제</dd></div>
+          <div><dt>정답률</dt><dd>{data.quiz.accuracy === null ? '—' : data.quiz.accuracy + '%'}</dd></div>
+          <div><dt><Link className="underline" to="/reviews">지금 복습</Link></dt><dd>{data.quiz.dueReviews}문제</dd></div>
+        </dl>
+        {data.quiz.mistakes.length > 0 && <>
+          <h3>오답이 많은 개념</h3>
+          <ul className="mt-2 space-y-2">{data.quiz.mistakes.map(item =>
+            <li key={item.conceptCode}>{item.title} · {item.count}회</li>)}</ul>
+        </>}
+      </section>}
       <section aria-labelledby="activity-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 id="activity-title" className="text-xl font-bold">개념 학습 잔디</h2><p className="mt-2 text-sm text-slate-500">{data.from} ~ {data.to} · 한국 시간 기준</p>
         <p className="my-4 text-sm leading-7">기간 내 완료 <strong>{data.periodCompletedConcepts}개</strong> · 학습한 날 <strong>{data.activeDays}일</strong> · 학습하지 않은 날 <strong>{data.inactiveDays}일</strong></p>

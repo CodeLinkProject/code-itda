@@ -16,6 +16,21 @@ interface LearningAttemptRepository extends Repository<LearningSessionItem, Long
         """)
     Slice<AttemptRow> findAttempts(long memberId, Instant fromInclusive, Instant toExclusive, Pageable page);
 
+    @Query("""
+        select i.question.conceptCode as conceptCode, i.correct as correct, count(i) as total
+        from LearningSessionItem i
+        where i.session.memberId = :memberId and i.session.subjectCode = :subjectCode
+          and i.answeredAt >= :fromInclusive and i.answeredAt < :toExclusive
+        group by i.question.conceptCode, i.correct
+        """)
+    java.util.List<CountRow> countByConcept(long memberId, String subjectCode, Instant fromInclusive, Instant toExclusive);
+
+    interface CountRow {
+        String getConceptCode();
+        boolean getCorrect();
+        long getTotal();
+    }
+
     interface AttemptRow {
         long getQuestionId();
         String getConceptCode();
