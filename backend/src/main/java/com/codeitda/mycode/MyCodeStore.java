@@ -21,7 +21,10 @@ public class MyCodeStore {
                            Instant analyzedAt) {
     }
     record Embedding(long id, double[] vector) {}
-    record Indexed(CodeSearch.Chunk chunk, long embeddingId, double[] vector) {}
+    record Indexed(CodeSearch.Chunk chunk, long embeddingId, double[] vector, StructuralChunker.Part part, Long summaryId) {
+        Indexed(CodeSearch.Chunk chunk, long embeddingId, double[] vector) { this(chunk, embeddingId, vector, null, null); }
+    }
+    record Summary(long id, String text) {}
     record IndexedFile(Source source, List<Indexed> chunks) {}
     private static final String ANALYSES = """
         SELECT id, repository, source_kind, model_key, branch_name, root_directory, commit_sha,
@@ -60,6 +63,22 @@ public class MyCodeStore {
             VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id
             """, account, model, hash, json.writeValueAsString(vector));
         return embedding(account, model, hash).orElseThrow();
+    }
+
+    Optional<Summary> summary(String account, String codeHash, String model, String prompt) {
+        return jdbc.query("""
+            SELECT id, summary_text FROM mycode_v3_summary
+            WHERE account_key = ? AND code_hash = ? AND summary_model = ? AND prompt_version = ?
+            """, (row, index) -> new Summary(row.getLong(1), row.getString(2)), account, codeHash, model, prompt)
+            .stream().findFirst();
+    }
+
+    Summary saveSummary(String account, String codeHash, String model, String prompt, String text) {
+        jdbc.update("""
+            INSERT INTO mycode_v3_summary (account_key, code_hash, summary_model, prompt_version, summary_text)
+            VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id
+            """, account, codeHash, model, prompt, text);
+        return summary(account, codeHash, model, prompt).orElseThrow();
     }
 
     @Transactional
@@ -104,12 +123,27 @@ public class MyCodeStore {
                 return statement;
             }, key);
             long fileId = key.getKey().longValue();
-            jdbc.batchUpdate("""
-                INSERT INTO mycode_chunk (file_id, embedding_id, start_line, end_line, code_text)
-                VALUES (?, ?, ?, ?, ?)
-                """, file.chunks().stream().map(item -> new Object[] {
-                    fileId, item.embeddingId(), item.chunk().startLine(), item.chunk().endLine(), item.chunk().code()
-                }).toList());
+            for (Indexed item : file.chunks()) {
+                var chunkKey = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                jdbc.update(connection -> {
+                    var statement = connection.prepareStatement(
+                        "INSERT INTO mycode_chunk (file_id, embedding_id, start_line, end_line, code_text) VALUES (?, ?, ?, ?, ?)",
+                        java.sql.Statement.RETURN_GENERATED_KEYS);
+                    statement.setLong(1, fileId);
+                    statement.setLong(2, item.embeddingId());
+                    statement.setInt(3, item.chunk().startLine());
+                    statement.setInt(4, item.chunk().endLine());
+                    statement.setString(5, item.chunk().code());
+                    return statement;
+                }, chunkKey);
+                if (item.part() != null) {
+                    jdbc.update("""
+                        INSERT INTO mycode_v3_chunk (chunk_id, code_hash, node_type, symbol_name, chunk_version, pipeline_version, summary_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """, chunkKey.getKey().longValue(), item.chunk().hash(), item.part().nodeType(),
+                        item.part().symbol(), item.part().version(), "summary-v3.3", item.summaryId());
+                }
+            }
         }
         return new Analysis(id, analysis.repository(), analysis.source(), analysis.modelKey(), analysis.branch(),
             analysis.root(), analysis.commit(), analysis.files(), analysis.chunks(), analysis.skipped(),
@@ -129,7 +163,7 @@ public class MyCodeStore {
                 AND e.model_key = a.model_key
             WHERE a.account_key = ? AND a.id = ?
             """, (row, index) -> new Indexed(new CodeSearch.Chunk(account, row.getString(1), row.getString(2),
-                row.getInt(3), row.getInt(4), row.getString(5), row.getString(6), row.getString(9)),
+                row.getInt(3), row.getInt(4), row.getString(5), CodeSearch.sha256(row.getString(5)), row.getString(9)),
                 row.getLong(7), json.readValue(row.getString(8), double[].class)), account, analysis.id());
     }
 

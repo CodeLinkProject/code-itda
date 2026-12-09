@@ -13,5 +13,5 @@ public final class MyCodeProblem extends RuntimeException {
     }
 
     HttpStatus status() { return status; }
-    String code() { return code; }
+    public String code() { return code; }
 }

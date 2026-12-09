@@ -12,6 +12,36 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AiProvidersTest {
+    @Test void summariesRequireConsentAndRejectMissingOrUnsafeResults() throws Exception {
+        var json = new ObjectMapper();
+        var content = new AtomicReference<>("{\"results\":[{\"id\":2,\"summary\":\"second summary\"},{\"id\":1,\"summary\":\"first summary\"}]}");
+        var calls = new AtomicInteger();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            calls.incrementAndGet();
+            var reply = json.createObjectNode();
+            reply.putArray("choices").addObject().put("finish_reason", "stop").putObject("message").put("content", content.get());
+            byte[] bytes = json.writeValueAsBytes(reply);
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var response = exchange.getResponseBody()) { response.write(bytes); }
+        });
+        server.start();
+        try {
+            var store = mock(MyCodeStore.class);
+            when(store.reserveAiCall(80)).thenReturn(true);
+            var ai = new AiProviders(store, "dummy", "emb-test", "llm-test", 80,
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThrows(IllegalArgumentException.class, () -> ai.summarize(java.util.List.of("code"), "curriculum", false));
+            assertEquals("AI_INPUT_REJECTED", assertThrows(MyCodeProblem.class,
+                () -> ai.summarize(java.util.List.of("email: name@example.com"), "curriculum", true)).code());
+            assertEquals(0, calls.get());
+            assertEquals(java.util.List.of("first summary", "second summary"),
+                ai.summarize(java.util.List.of("code one", "code two"), "curriculum", true));
+            content.set("{\"results\":[{\"id\":1,\"summary\":\"first\"},{\"id\":1,\"summary\":\"second\"}]}");
+            assertEquals("AI_INVALID_RESPONSE", assertThrows(MyCodeProblem.class,
+                () -> ai.summarize(java.util.List.of("code one", "code two"), "curriculum", true)).code());
+        } finally { server.stop(0); }
+    }
     @Test void batchVerificationValidatesEveryCandidateAndPreservesOrder() throws Exception {
         var json = new ObjectMapper();
         var content = new AtomicReference<>("{\"results\":[{\"id\":2,\"relevant\":false,\"uncertain\":true,\"explanation\":\"uncertain\"},{\"id\":1,\"relevant\":true,\"uncertain\":false,\"explanation\":\"valid\"}]}");

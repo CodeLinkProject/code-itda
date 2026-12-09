@@ -264,6 +264,17 @@ public class GithubCollector {
     }
 
     private HttpResponse<byte[]> fetch(String path, long deadline, boolean branchLookup) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return fetchOnce(path, deadline, branchLookup);
+            } catch (MyCodeProblem problem) {
+                if (!problem.code().equals("GITHUB_UNAVAILABLE") || attempt >= 2
+                        || Thread.currentThread().isInterrupted() || System.nanoTime() >= deadline) throw problem;
+            }
+        }
+    }
+
+    private HttpResponse<byte[]> fetchOnce(String path, long deadline, boolean branchLookup) {
         long remaining = deadline - System.nanoTime();
         if (remaining <= 0) throw unavailable();
         try {
